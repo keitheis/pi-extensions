@@ -1,0 +1,43 @@
+{
+	"name": "@keitheis/pi-show-timestamp",
+	"version": "1.0.1",
+	"description": "Pi extension that shows minute timestamps after prompts, agent turns, and tool runs in the TUI transcript.",
+	"type": "module",
+	"license": "MIT",
+	"author": "Keith Yang <yang@keitheis.org>",
+	"keywords": [
+		"pi-package",
+		"pi-extension",
+		"pi",
+		"timestamp",
+		"tui"
+	],
+	"files": [
+		"src",
+		"README.md",
+		"CHANGELOG.md",
+		"LICENSE"
+	],
+	"pi": {
+		"extensions": [
+			"./src/index.ts"
+		],
+		"image": "https://raw.githubusercontent.com/keitheis/pi-extensions/main/assets/pi-show-timestamp/preview.png"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*",
+		"@earendil-works/pi-tui": "*"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/keitheis/pi-extensions.git",
+		"directory": "packages/pi-show-timestamp"
+	},
+	"homepage": "https://github.com/keitheis/pi-extensions/tree/main/packages/pi-show-timestamp#readme",
+	"bugs": {
+		"url": "https://github.com/keitheis/pi-extensions/issues"
+	}
+}

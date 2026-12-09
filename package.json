@@ -1,0 +1,33 @@
+{
+	"name": "pi-extensions",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Monorepo for Keith Yang's Pi Coding Agent extensions.",
+	"type": "module",
+	"workspaces": [
+		"packages/*"
+	],
+	"pi": {
+		"extensions": [
+			"./packages/pi-show-timestamp/src/index.ts"
+		]
+	},
+	"scripts": {
+		"check": "biome check . && npm run typecheck",
+		"format": "biome check --write .",
+		"typecheck": "npm run typecheck --workspaces --if-present",
+		"pack:dry": "npm pack --dry-run --workspaces"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@earendil-works/pi-coding-agent": "1.8.0",
+		"@earendil-works/pi-tui": "1.8.0",
+		"@types/node": "26.6.11",
+		"typescript": "7.0.2"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/keitheis/pi-extensions.git"
+	},
+	"license": "MIT"
+}
