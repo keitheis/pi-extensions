@@ -74,11 +74,13 @@ pi --no-extensions -e ./packages/pi-show-timestamp
 
 ## Releasing
 
-Packages version independently. Bump the package version and its `CHANGELOG.md`, then:
+Packages version independently with [Changesets](https://changesets.dev).
 
-```bash
-npm publish --workspace @keitheis/pi-show-timestamp --access public
-```
+1. With each user-visible change, run `npm run changeset`, pick the packages and bump type, and commit the generated `.changeset/*.md` file.
+2. On `main`, the Release workflow opens a "version packages" pull request that bumps versions and updates each `CHANGELOG.md`.
+3. Merging that pull request publishes to npm with provenance through trusted publishing, then pushes a tag and creates a GitHub release for each package.
+
+A new package must be published once by hand before npm lets you configure its trusted publisher.
 
 The `pi-package` keyword in each package makes it discoverable on [pi.dev/packages](https://pi.dev/packages).
 
