@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+### Patch Changes
+
+- e20b76f: Highlight the optional custom timestamp format in the package README.
+
 ## 1.1.0
 
 ### Minor Changes
