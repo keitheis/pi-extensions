@@ -2,15 +2,15 @@
 
 [![npm](https://img.shields.io/npm/v/@keitheis/pi-show-timestamp)](https://www.npmjs.com/package/@keitheis/pi-show-timestamp) [![Pi extension](https://img.shields.io/badge/Pi-extension-blue)](https://pi.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
-Know _when_ things happened in a [Pi](https://pi.dev) session. Adds quiet, dim, right-aligned minute
-timestamps to the interactive transcript.
+Adds dim, right-aligned timestamps to [Pi](https://pi.dev) prompts, replies, and tool runs.
+Use the optional [`format`](#custom-format) setting in `show-timestamp.json` to customize the display—for example, `hh:mm:ss A` shows `02:32:07 PM`.
 
 ![pi-show-timestamp: dim minute timestamps after a tool's Took line, an agent reply, and a prompt](https://raw.githubusercontent.com/keitheis/pi-extensions/main/assets/pi-show-timestamp/preview.png)
 
 ## Features
 
-- A timestamp row after each prompt, `Took 1.2s` line, and the agent settles.
-- Format `MM-DD HH:mm` in local time; the `YYYY-` is hidden when it is current year. [Custom formats](#custom-format) are supported.
+- Timestamps appear after each prompt and settled agent turn, and at the end of each tool’s `Took` line.
+- Defaults to `MM-DD HH:mm` in local time, with a `YYYY-` prefix for dates outside the current year.
 - Stored as custom session entries, so they survive reload and resume — and are **never sent to the model**.
 - Toggle live with `/show-timestamp on|off`; hidden rows collapse without leaving blank lines.
 
