@@ -10,7 +10,7 @@ timestamps to the interactive transcript.
 ## Features
 
 - A timestamp row after each prompt, `Took 1.2s` line, and the agent settles.
-- Format `MM-DD HH:MM` in local time; the `YYYY-` is hidden when it is current year.
+- Format `MM-DD HH:mm` in local time; the `YYYY-` is hidden when it is current year. [Custom formats](#custom-format) are supported.
 - Stored as custom session entries, so they survive reload and resume — and are **never sent to the model**.
 - Toggle live with `/show-timestamp on|off`; hidden rows collapse without leaving blank lines.
 
@@ -53,6 +53,31 @@ The on/off choice is saved in `<agent dir>/show-timestamp.json` (usually `~/.pi/
 ```json
 { "enabled": true }
 ```
+
+### Custom Format
+
+Add an optional `format` to change how timestamps are displayed:
+
+```json
+{ "enabled": true, "format": "YYYY-MM-DD HH:mm" }
+```
+
+| Token  | Meaning                   | Example |
+| ------ | ------------------------- | ------- |
+| `YYYY` | Four-digit year           | `2026`  |
+| `YY`   | Two-digit year            | `26`    |
+| `MM`   | Month, `01`–`12`          | `12`    |
+| `DD`   | Day of month, `01`–`31`   | `09`    |
+| `HH`   | Hour, `00`–`23`           | `14`    |
+| `hh`   | Hour, `01`–`12`           | `02`    |
+| `mm`   | Minute                    | `32`    |
+| `ss`   | Second                    | `07`    |
+| `A`    | `AM` or `PM`              | `PM`    |
+| `[…]`  | Literal text, shown as is | `[at]`  |
+
+Other characters are shown as is. For example, `"[on] MM/DD hh:mm A"` shows `on 12/09 02:32 PM`. Times are local.
+Without `format` (or with an empty or non-string one), the default `MM-DD HH:mm` (with the year when it is not the current one) is used. The format is read
+when Pi starts or reloads (`/reload`); `/show-timestamp on|off` keeps it.
 
 ## Notes
 

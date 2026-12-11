@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { type Component, type TUI, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, type TUI, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 // Right margin so the stamp is not covered by the scrollbar.
 const RIGHT_MARGIN = 1;
@@ -20,11 +20,39 @@ const WIDGET_KEY = "show-timestamp-tui-probe";
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matches ANSI SGR and OSC 8 escape sequences
 const ANSI = /\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07/g;
 
-function formatMinute(ms: number): string {
+const FORMAT_TOKENS = /\[([^\]]*)\]|YYYY|YY|MM|DD|HH|hh|mm|ss|A/g;
+const DEFAULT_FORMAT = "MM-DD HH:mm";
+
+function pad2(n: number): string {
+	return String(n).padStart(2, "0");
+}
+
+function formatTimestamp(ms: number, format: string | undefined): string {
 	const d = new Date(ms);
-	const p = (n: number) => String(n).padStart(2, "0");
-	const year = d.getFullYear() === new Date().getFullYear() ? "" : `${d.getFullYear()}-`;
-	return `${year}${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+	const pattern = format ?? (d.getFullYear() === new Date().getFullYear() ? DEFAULT_FORMAT : `YYYY-${DEFAULT_FORMAT}`);
+	return pattern.replace(FORMAT_TOKENS, (token, literal: string | undefined) => {
+		if (literal !== undefined) return literal;
+		switch (token) {
+			case "YYYY":
+				return String(d.getFullYear());
+			case "YY":
+				return pad2(d.getFullYear() % 100);
+			case "MM":
+				return pad2(d.getMonth() + 1);
+			case "DD":
+				return pad2(d.getDate());
+			case "HH":
+				return pad2(d.getHours());
+			case "hh":
+				return pad2(d.getHours() % 12 || 12);
+			case "mm":
+				return pad2(d.getMinutes());
+			case "ss":
+				return pad2(d.getSeconds());
+			default:
+				return d.getHours() < 12 ? "AM" : "PM";
+		}
+	});
 }
 
 function rightAlign(left: string, right: string, width: number): string | undefined {
@@ -34,12 +62,16 @@ function rightAlign(left: string, right: string, width: number): string | undefi
 
 export default function (pi: ExtensionAPI) {
 	const settingsPath = join(getAgentDir(), "show-timestamp.json");
-	let enabled = true;
+	let settings: Record<string, unknown> = {};
 	try {
-		enabled = JSON.parse(readFileSync(settingsPath, "utf8")).enabled !== false;
+		const parsed = JSON.parse(readFileSync(settingsPath, "utf8"));
+		if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) settings = parsed;
 	} catch {
 		// No saved choice yet.
 	}
+	let enabled = settings.enabled !== false;
+	const format = typeof settings.format === "string" && settings.format !== "" ? settings.format : undefined;
+	const formatStamp = (ms: number) => formatTimestamp(ms, format);
 
 	let tui: TUI | undefined;
 	// True only while refresh() rebuilds the transcript with timestamps off: the entry renderer then
@@ -59,11 +91,14 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerEntryRenderer<{ at: number }>(ENTRY_TYPE, (entry, _options, theme) => {
 		if (!entry.data || collapsing) return undefined;
-		const text = theme.fg("dim", formatMinute(entry.data.at));
+		const text = theme.fg("dim", formatStamp(entry.data.at));
 		let collapseRequested = false;
 		return {
 			render(width: number) {
-				if (enabled) return [" ".repeat(Math.max(0, width - RIGHT_MARGIN - visibleWidth(text))) + text];
+				if (enabled) {
+					const fitted = truncateToWidth(text, Math.max(0, width - RIGHT_MARGIN));
+					return [" ".repeat(Math.max(0, width - RIGHT_MARGIN - visibleWidth(fitted))) + fitted];
+				}
 				// Pi built this row while timestamps are off (new entry, restored session, expand toggle),
 				// so its blank line is showing. Collapse it once; a rebuilt row is a new component.
 				if (!collapseRequested) {
@@ -98,7 +133,7 @@ export default function (pi: ExtensionAPI) {
 			const lines = this.inner.render(width);
 			const at = enabled ? toolEndedAt.get(this.toolCallId) : undefined;
 			if (at === undefined) return lines;
-			const stamp = formatMinute(at);
+			const stamp = formatStamp(at);
 			const cache = this.cache;
 			if (cache && cache.lines === lines && cache.width === width && cache.stamp === stamp) return cache.out;
 			let out = lines;
@@ -210,8 +245,9 @@ export default function (pi: ExtensionAPI) {
 				return;
 			}
 			enabled = arg === "on";
+			settings = { ...settings, enabled };
 			try {
-				writeFileSync(settingsPath, `${JSON.stringify({ enabled })}\n`);
+				writeFileSync(settingsPath, `${JSON.stringify(settings)}\n`);
 			} catch (error) {
 				ctx.ui.notify(`Could not save ${settingsPath}: ${error instanceof Error ? error.message : error}`, "warning");
 			}
