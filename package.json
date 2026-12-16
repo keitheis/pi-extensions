@@ -9,6 +9,7 @@
 	],
 	"pi": {
 		"extensions": [
+			"./packages/pi-hc-note/src/index.ts",
 			"./packages/pi-show-timestamp/src/index.ts"
 		]
 	},

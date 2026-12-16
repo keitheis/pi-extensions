@@ -1,0 +1,42 @@
+{
+	"name": "@keitheis/pi-hc-note",
+	"version": "0.0.0",
+	"description": "Pi extension that shows <hc> notes from hc (herdr-core) terminals as a readable block in the TUI transcript.",
+	"type": "module",
+	"license": "MIT",
+	"author": "Keith Yang <yang@keitheis.org>",
+	"keywords": [
+		"pi-package",
+		"pi-extension",
+		"pi",
+		"hc",
+		"herdr",
+		"tui"
+	],
+	"files": [
+		"src",
+		"README.md",
+		"CHANGELOG.md",
+		"LICENSE"
+	],
+	"pi": {
+		"extensions": [
+			"./src/index.ts"
+		]
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/keitheis/pi-extensions.git",
+		"directory": "packages/pi-hc-note"
+	},
+	"homepage": "https://github.com/keitheis/pi-extensions/tree/main/packages/pi-hc-note#readme",
+	"bugs": {
+		"url": "https://github.com/keitheis/pi-extensions/issues"
+	}
+}

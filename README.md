@@ -9,13 +9,13 @@ Independently installable extensions, published under the `@keitheis` npm scope,
 Install permanently:
 
 ```bash
-pi install npm:@keitheis/pi-show-timestamp
+pi install npm:@keitheis/pi-hc-note
 ```
 
 Try without adding it permanently:
 
 ```bash
-pi -e npm:@keitheis/pi-show-timestamp
+pi -e npm:@keitheis/pi-hc-note
 ```
 
 > [!IMPORTANT]
@@ -23,9 +23,10 @@ pi -e npm:@keitheis/pi-show-timestamp
 
 ## Extensions
 
-| Package                                             | Use it for                                                                                                                 | Install                                      |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [`pi-show-timestamp`](./packages/pi-show-timestamp) | Show minute timestamps after prompts, agent turns, and tool runs in the transcript. Toggle with `/show-timestamp on\|off`. | `pi install npm:@keitheis/pi-show-timestamp` |
+| Package                                             | Use it for                                                                                                                           | Install                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| [`pi-hc-note`](./packages/pi-hc-note)               | Show `<hc>` notes from hc terminals as a readable block, with the report path, `See:` command and open decisions on their own lines. | `pi install npm:@keitheis/pi-hc-note`        |
+| [`pi-show-timestamp`](./packages/pi-show-timestamp) | Show minute timestamps after prompts, agent turns, and tool runs in the transcript. Toggle with `/show-timestamp on\|off`.           | `pi install npm:@keitheis/pi-show-timestamp` |
 
 ![pi-show-timestamp: dim minute timestamps after a tool's Took line, an agent reply, and a prompt](./assets/pi-show-timestamp/preview.png)
 
@@ -47,7 +48,7 @@ To load only selected extensions, replace the package entry in `~/.pi/agent/sett
 	"packages": [
 		{
 			"source": "git:github.com/keitheis/pi-extensions",
-			"extensions": ["packages/pi-show-timestamp/src/index.ts"]
+			"extensions": ["packages/pi-hc-note/src/index.ts"]
 		}
 	]
 }
@@ -69,7 +70,7 @@ npm run check
 Load a local package without an installed copy interfering:
 
 ```bash
-pi --no-extensions -e ./packages/pi-show-timestamp
+pi --no-extensions -e ./packages/pi-hc-note
 ```
 
 ## Releasing
