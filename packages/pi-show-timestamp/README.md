@@ -10,7 +10,7 @@ Use the optional [`format`](#custom-format) setting in `show-timestamp.json` to 
 ## Features
 
 - Timestamps appear after each prompt and settled agent turn, and at the end of each tool’s `Took` line.
-- Defaults to `MM-DD HH:mm` in local time, with a `YYYY-` prefix for dates outside the current year.
+- Defaults to `HH:mm` for today and `MM-DD HH:mm` for other days, in local time, with a `YYYY-` prefix for dates outside the current year.
 - Stored as custom session entries, so they survive reload and resume — and are **never sent to the model**.
 - Toggle live with `/show-timestamp on|off`; hidden rows collapse without leaving blank lines.
 
@@ -76,7 +76,7 @@ Add an optional `format` to change how timestamps are displayed:
 | `[…]`  | Literal text, shown as is | `[at]`  |
 
 Other characters are shown as is. For example, `"[on] MM/DD hh:mm A"` shows `on 12/09 02:32 PM`. Times are local.
-Without `format` (or with an empty or non-string one), the default `MM-DD HH:mm` (with the year when it is not the current one) is used. The format is read
+Without `format` (or with an empty or non-string one), the default is used: `HH:mm` for today, `MM-DD HH:mm` for other days, with the year when it is not the current one. A custom `format` always shows what it names, today included. The format is read
 when Pi starts or reloads (`/reload`); `/show-timestamp on|off` keeps it.
 
 ## Notes

@@ -1,5 +1,6 @@
 /**
- * pi-show-timestamp: minute timestamps ("MM-DD HH:MM", with the year when it is not the current one) in the transcript.
+ * pi-show-timestamp: minute timestamps ("HH:MM" for today, "MM-DD HH:MM" for other days, with the year when it is not
+ * the current one) in the transcript.
  *
  * - A right-aligned line after each user prompt and each time the agent settles. These are custom
  *   session entries: stored in the session, never sent to the LLM.
@@ -22,14 +23,20 @@ const ANSI = /\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07/g;
 
 const FORMAT_TOKENS = /\[([^\]]*)\]|YYYY|YY|MM|DD|HH|hh|mm|ss|A/g;
 const DEFAULT_FORMAT = "MM-DD HH:mm";
+const TODAY_FORMAT = "HH:mm";
 
 function pad2(n: number): string {
 	return String(n).padStart(2, "0");
 }
 
+function defaultFormat(d: Date, now: Date): string {
+	if (d.getFullYear() !== now.getFullYear()) return `YYYY-${DEFAULT_FORMAT}`;
+	return d.getMonth() === now.getMonth() && d.getDate() === now.getDate() ? TODAY_FORMAT : DEFAULT_FORMAT;
+}
+
 function formatTimestamp(ms: number, format: string | undefined): string {
 	const d = new Date(ms);
-	const pattern = format ?? (d.getFullYear() === new Date().getFullYear() ? DEFAULT_FORMAT : `YYYY-${DEFAULT_FORMAT}`);
+	const pattern = format ?? defaultFormat(d, new Date());
 	return pattern.replace(FORMAT_TOKENS, (token, literal: string | undefined) => {
 		if (literal !== undefined) return literal;
 		switch (token) {
