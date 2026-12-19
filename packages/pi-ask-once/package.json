@@ -1,6 +1,6 @@
 {
 	"name": "@keitheis/pi-ask-once",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "See all Pi questions together, without switching tabs. Pick options, paste numbered answers, or mix both in one reply.",
 	"type": "module",
 	"license": "MIT",
