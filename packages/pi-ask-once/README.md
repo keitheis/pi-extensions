@@ -2,9 +2,12 @@
 
 **See all questions together. Answer once.**
 
-Pi lists every question, option, and recommendation above the regular input box. No switching tabs between questions. Pick options with the keyboard, type or paste numbered answers, or mix both in one reply.
+- Lists every question, option, and recommendation at once. No more switching tabs.
+- Pick options with the keyboard, type or paste numbered answers, or mix both in one reply.
 
-For example, type `2.1, ok go` to pick the first option for question 2 and accept the recommendations for the remaining optional questions. If there’s no recommendation, Pi decides. You always answer required questions yourself.
+![Pi questionnaire showing numbered choices and recommendations above the input box](https://raw.githubusercontent.com/keitheis/pi-extensions/main/assets/pi-ask-once/preview.png)
+
+For example, type `2.1, ok go` to pick the first option for question 2 and accept the recommendations for the remaining optional questions. Default to Pi decides and required questions are answered by yourself.
 
 ## Install
 
