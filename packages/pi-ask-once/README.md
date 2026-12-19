@@ -1,0 +1,59 @@
+# pi-ask-once
+
+**See all questions together. Answer once.**
+
+Pi lists every question, option, and recommendation above the regular input box. No switching tabs between questions. Pick options with the keyboard, type or paste numbered answers, or mix both in one reply.
+
+For example, type `2.1, ok go` to pick the first option for question 2 and accept the recommendations for the remaining optional questions. If there’s no recommendation, Pi decides. You always answer required questions yourself.
+
+## Install
+
+```bash
+
+pi install npm:@keitheis/pi-ask-once
+```
+
+To try it from source: `pi --no-extensions -e ./packages/pi-ask-once`.
+
+The extension registers the same `questionnaire` tool as Pi's `questionnaire.ts` example. Remove or disable the old extension before loading this one. No skill is needed. Ask Pi to “use questionnaire to ask me all the open decisions.”
+
+## Answer in the TUI
+
+Type in Pi’s input or press Tab to switch between the input and the choices. Press Enter in the input to submit. Pi restores your draft when the questionnaire closes.
+
+- **Pick:** ↑/↓ moves between options, ←/→ between questions. Space toggles a choice. Enter selects and advances, or clears an already selected option. For `[multi]`, Enter advances without changing your picks.
+- **Type:** Enter `1.2, 2.1` for numbered choices or `2: custom answer` for your own answer. Shift+Enter adds a line. Typed answers replace single picks and combine with `[multi]` picks.
+- **Delegate:** Add `go ahead` or `you decide` to accept recommendations for unanswered optional questions. Pi decides where there’s no recommendation. Always answer `[!]` questions yourself.
+- **Required questions:** If you press Enter with a `[!]` question still unanswered, Pi jumps to the first one and checks any recommended choices for review. Press Enter to keep a checked recommendation and advance, or Space to toggle it. This does not submit the questionnaire.
+- **Reply freely:** An unnumbered reply to multiple questions doesn’t imply agreement. To skip optional questions in a numbered reply, add a free reply on its own line or explicitly delegate.
+- **Scroll or cancel:** Ctrl+PgUp/PgDn scrolls. Esc returns from the input to the choices. Press Esc there to cancel.
+
+For example:
+
+```text
+1. Output format?
+   1.1 Markdown (recommended)
+   1.2 Plain text
+   1.3 Other (reply 1: …)
+
+2. [!] Where should I save the file?
+   2.1 docs/
+   2.2 Other (reply 2: …)
+```
+
+Reply `2.1, go ahead` for Markdown in `docs/`, or choose plain text and specify a path:
+
+```text
+1.2
+2: notes/draft.txt
+```
+
+## Tool arguments
+
+Each item in `questions` needs an `id`, a `prompt`, and `options` with `value` and `label`.
+
+- `required: true` prevents delegation. `allowOther: false` disables custom answers.
+- Mark one option `recommended: true`, or several with `multiSelect: true`. Each selection gets its own `details.answers` entry with the same question ID.
+- For non-English conversations, pass up to four local equivalents of “agree” or “you decide” in the top-level `agreementPhrases` array (32 characters each, no numbers or separators).
+
+RPC and print modes collect no answers. Ask in chat instead.
