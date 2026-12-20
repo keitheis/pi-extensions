@@ -4,24 +4,32 @@
  * Display only: the session and the text sent to the LLM keep the original tags.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent";
 
 const HC_NOTE = /<hc(?: from="([^"]*)")?>([\s\S]*?)<\/hc>/g;
 const REPORT_PATH = /\s*\bFull report:\s*(\S+)/i;
 const SEE_COMMAND = /\s*\bSee:\s*(\S[^\n]*?)\s*$/;
 const OPEN_DECISION = /\s*\b((?:\w+ )?undecided:)/i;
 
-function formatHcNotes(markdown: string): string {
+function formatHcNotes(markdown: string, theme?: Theme): string {
 	return markdown.replace(HC_NOTE, (_note, from: string | undefined, body: string) => {
 		const text = body
 			.trim()
 			.replace(REPORT_PATH, "\n\n**Report:** `$1`")
 			.replace(SEE_COMMAND, "\n\n**See:** `$1`")
 			.replace(OPEN_DECISION, "\n\n**⚠ $1**");
-		return `**⇠ hc${from ? ` · ${from}` : ""}**\n\n${text}\n\n`;
+		const label = theme?.fg("accent", "⇠ hc") ?? "⇠ hc";
+		const sender = from ? ` · ${from}` : "";
+		return `**${label}**${theme && sender ? theme.fg("dim", sender) : sender}\n\n${text}\n\n`;
 	});
 }
 
 export default function (pi: ExtensionAPI) {
-	pi.registerMarkdownTransformer((markdown) => formatHcNotes(markdown).trimEnd(), { messageTypes: ["user"] });
+	let ui: ExtensionUIContext | undefined;
+	pi.on("session_start", (_event, ctx) => {
+		ui = ctx.ui;
+	});
+	pi.registerMarkdownTransformer((markdown) => formatHcNotes(markdown, ui?.theme).trimEnd(), {
+		messageTypes: ["user"],
+	});
 }
