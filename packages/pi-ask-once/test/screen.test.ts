@@ -79,15 +79,26 @@ function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendP
 	};
 }
 
-test("empty Enter focuses the first question's recommendation without checking it", async () => {
-	const { press, render, result } = openQuestionnaire(undefined, false, false, true);
-	press("\r");
-	assert.ok(render().some((line) => line.includes(">  1.2 純文字")));
-	press("\x1b");
-	assert.equal(await result, null);
-});
+for (const [name, recommendPath, focused] of [
+	["jumps to the first question without a recommendation", false, ">  2.1 docs/"],
+	["focuses the first recommendation when every question has one", true, ">✓ 1.2 純文字"],
+] as const) {
+	test(`empty Enter checks recommendations and ${name}`, async () => {
+		const { press, render, result } = openQuestionnaire(undefined, false, recommendPath, true);
+		press("\r");
+		const lines = render();
+		assert.ok(lines.some((line) => line.includes("✓ 1.2 純文字")));
+		assert.equal(
+			lines.some((line) => line.includes("✓ 2.2 notes/")),
+			recommendPath,
+		);
+		assert.ok(lines.some((line) => line.includes(focused)));
+		press("\x1b");
+		assert.equal(await result, null);
+	});
+}
 
-test("empty Enter falls back to the first option and vertical movement wraps across headings and answers", async () => {
+test("empty Enter without recommendations focuses the first option and vertical movement wraps across headings and answers", async () => {
 	const { press, render, result } = openQuestionnaire();
 	for (const [key, row] of [
 		["\r", " 1.1 Markdown"],

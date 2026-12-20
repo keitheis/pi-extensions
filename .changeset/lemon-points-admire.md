@@ -2,4 +2,4 @@
 "@keitheis/pi-ask-once": patch
 ---
 
-On empty Enter, focus the first question’s first recommended option or, if none is recommended, its first option. Leave it unchecked.
+On empty Enter, check every recommended option and focus the first question without one, or the first recommended option when every question has one. Without any recommendation, focus the first question's first option.

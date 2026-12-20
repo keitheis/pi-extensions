@@ -22,7 +22,7 @@ The extension registers the same `questionnaire` tool as Pi's `questionnaire.ts`
 
 ## Answer in the TUI
 
-Press Enter with an empty input and no picks to focus the first question’s first recommended option, or its first option if none is recommended. This moves the cursor without checking an answer. With text or checked choices, Enter in the input submits your reply. Pi restores your draft when the questionnaire closes.
+Press Enter with an empty input and no picks to check every recommended option. Focus then goes to the first question without a recommendation, or to the first recommended option when every question has one. With no recommendations, it goes to the first question’s first option. With text or checked choices, Enter in the input submits your reply. Pi restores your draft when the questionnaire closes.
 
 - **Questions:** Tab visits each question heading, then returns to the input. Shift+Tab goes in reverse. In the picker, ←/→, `h`/`l`, or `a`/`d` cycle between headings. Press `i` to return to the input directly.
 - **Move:** ↑/↓, `k`/`j`, or `w`/`s` move through every heading and answer, wrapping at both ends. Enter on a heading moves to its checked or first option.
