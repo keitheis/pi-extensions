@@ -65,20 +65,32 @@ function mountQuestionnaire(
 	const prechecked = new Set<string>();
 	let picking = false;
 	let current = 0;
-	let option = 0;
+	const heading = -1;
+	let option = heading;
 	let error = "";
 	let scroll = 0;
 	let pageSize = 1;
 	let followFocus = true;
 
 	function focusQuestion(index: number) {
+		picking = true;
 		current = (index + questions.length) % questions.length;
-		option = (selected.get(questions[current].id)?.[0]?.index ?? 1) - 1;
+		option = heading;
 		followFocus = true;
 	}
 
+	function focusAnswer(index: number) {
+		focusQuestion(index);
+		option = (selected.get(questions[current].id)?.[0]?.index ?? 1) - 1;
+	}
+
+	function lastOption() {
+		const question = questions[current];
+		return question.options.length - (question.allowOther === false ? 1 : 0);
+	}
+
 	function advance() {
-		if (current + 1 < questions.length) focusQuestion(current + 1);
+		if (current + 1 < questions.length) focusAnswer(current + 1);
 		else picking = false;
 	}
 
@@ -86,15 +98,19 @@ function mountQuestionnaire(
 		if (isKeyRelease(data) || tui.hasOverlay()) return;
 		const question = questions[current];
 		const printable = decodePrintableKey(data) ?? data;
+		const left = matchesKey(data, Key.left) || printable === "h" || printable === "a";
+		const right = matchesKey(data, Key.right) || printable === "l" || printable === "d";
+		const up = keys.matches(data, "tui.select.up") || printable === "k" || printable === "w";
+		const down = keys.matches(data, "tui.select.down") || printable === "j" || printable === "s";
 		const pageUp = matchesKey(data, Key.pageUp) || matchesKey(data, Key.ctrl("pageUp"));
 		const pageDown = matchesKey(data, Key.pageDown) || matchesKey(data, Key.ctrl("pageDown"));
 		error = "";
 		if (matchesKey(data, Key.tab)) {
-			picking = !picking;
-			followFocus = true;
+			if (picking && current === questions.length - 1) picking = false;
+			else focusQuestion(picking ? current + 1 : 0);
 		} else if (matchesKey(data, Key.shift("tab"))) {
-			focusQuestion(picking ? current - 1 : questions.length - 1);
-			picking = true;
+			if (picking && current === 0) picking = false;
+			else focusQuestion(picking ? current - 1 : questions.length - 1);
 		} else if (matchesKey(data, Key.escape) || keys.matches(data, "app.interrupt")) {
 			if (picking) done(null);
 			else picking = true;
@@ -110,7 +126,13 @@ function mountQuestionnaire(
 			error = "Finish or cancel the questionnaire before opening the model picker.";
 		} else if (!picking) {
 			if (!keys.matches(data, "tui.input.submit")) return;
-			const result = resolveAnswers(questions, selected, ui.getEditorText(), agreement);
+			const draft = ui.getEditorText();
+			if (!draft.trim() && !selected.size) {
+				focusQuestion(0);
+				tui.requestRender();
+				return { consume: true };
+			}
+			const result = resolveAnswers(questions, selected, draft, agreement);
 			if ("error" in result) {
 				error = result.error;
 				if (result.missingRequired !== undefined) {
@@ -124,25 +146,22 @@ function mountQuestionnaire(
 						if (!missing.multiSelect) prechecked.add(missing.id);
 						error += " Enter: keep · Space: toggle";
 					}
-					picking = true;
-					focusQuestion(index);
+					focusAnswer(index);
 				}
 			} else done(result);
-		} else if (matchesKey(data, Key.left) || matchesKey(data, Key.right)) {
-			focusQuestion(current + (matchesKey(data, Key.left) ? -1 : 1));
-		} else if (
-			keys.matches(data, "tui.select.up") ||
-			keys.matches(data, "tui.select.down") ||
-			printable === "j" ||
-			printable === "k"
-		) {
-			const max = question.options.length - (question.allowOther === false ? 1 : 0);
-			const up = keys.matches(data, "tui.select.up") || printable === "k";
-			option = Math.max(0, Math.min(max, option + (up ? -1 : 1)));
+		} else if (left || right) {
+			focusQuestion(current + (left ? -1 : 1));
+		} else if (up || down) {
+			if (up && option === heading) {
+				focusQuestion(current - 1);
+				option = lastOption();
+			} else if (down && option === lastOption()) focusQuestion(current + 1);
+			else option += up ? -1 : 1;
 			followFocus = true;
 		} else if (matchesKey(data, Key.space) || keys.matches(data, "tui.select.confirm")) {
 			const toggleOnly = matchesKey(data, Key.space);
-			if (option === question.options.length) {
+			if (option === heading) focusAnswer(current);
+			else if (option === question.options.length) {
 				if (toggleOnly) error = "Press Enter to write an Other answer.";
 				else {
 					ui.setEditorText(prepareOther(ui.getEditorText(), current + 1, option + 1));
@@ -173,7 +192,7 @@ function mountQuestionnaire(
 				return;
 			}
 		} else if (keys.matches(data, "tui.input.submit")) {
-			error = "Tab to the editor to submit.";
+			error = "Press i to return to the editor and submit.";
 		} else return;
 		tui.requestRender();
 		return { consume: true };
@@ -192,13 +211,15 @@ function mountQuestionnaire(
 			if (q > 0) list.push("");
 			const start = list.length;
 			const picks = selected.get(question.id);
+			const onHeading = picking && q === current && option === heading;
+			if (onHeading) anchor = { start, end: start };
 			const required = question.required ? "[!] " : "";
 			const multi = question.multiSelect ? "[multi] " : "";
 			list.push(
 				...wrapped(
 					theme.fg(
 						picking && q === current ? "accent" : "text",
-						`${q + 1}. ${required}${multi}${stripVTControlCharacters(question.prompt)}`,
+						`${onHeading ? "> " : ""}${q + 1}. ${required}${multi}${stripVTControlCharacters(question.prompt)}`,
 					),
 				),
 			);
@@ -235,9 +256,11 @@ function mountQuestionnaire(
 		const keepPrechecked =
 			prechecked.has(activeQuestion.id) && selected.get(activeQuestion.id)?.[0]?.index === option + 1;
 		const action =
-			activeQuestion.multiSelect || keepPrechecked
-				? "Space: toggle · Enter: next"
-				: "Enter: pick/unpick · Space: toggle in place";
+			option === heading
+				? "Enter: options"
+				: activeQuestion.multiSelect || keepPrechecked
+					? "Space: toggle · Enter: next"
+					: "Enter: pick/unpick · Space: toggle in place";
 		const replyHint =
 			questions.length === 1
 				? questions[0].allowOther === false
@@ -247,8 +270,8 @@ function mountQuestionnaire(
 						: "1.1 or type your answer"
 				: "1.1 · 2: text · free reply";
 		const help = picking
-			? `${action} · Tab: reply · ↑↓ or j/k: move · ←→: question · Esc: cancel`
-			: `Tab: pick · Enter: submit · ${replyHint} · ${agreement.hint} · Shift+Enter: newline`;
+			? `${action} · ↑↓/kj/ws: move · Tab/←→/hl/ad: question · i: reply · Esc: cancel`
+			: `Tab: pick · Enter: start/submit · ${agreement.hint} · ${replyHint} · Shift+Enter: newline`;
 		const footer = wrapped(theme.fg(error ? "warning" : "dim", error || help)).slice(
 			0,
 			Math.max(1, Math.floor(rows / 4)),

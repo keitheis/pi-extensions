@@ -79,18 +79,52 @@ function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendP
 	};
 }
 
-test("Tab returns to the same option and Other appends to the native draft without duplicating it", async () => {
+test("empty Enter starts at question one and vertical movement wraps across headings and answers", async () => {
+	const { press, render, result } = openQuestionnaire();
+	for (const [key, row] of [
+		["\r", "1. 選擇格式"],
+		["\x1b[A", " 2.2 Other"],
+		["\x1b[B", "1. 選擇格式"],
+		["j", " 1.1 Markdown"],
+		["s", " 1.2 純文字"],
+		["\x1b[B", " 1.3 Other"],
+		["j", "2. [!] Where"],
+		["w", " 1.3 Other"],
+		["k", " 1.2 純文字"],
+	]) {
+		press(key);
+		const focused = render().some((line) => line.includes(`> ${row}`));
+		assert.ok(focused, row);
+	}
+	press("\x1b");
+	assert.equal(await result, null);
+});
+
+test("Tab visits headings then the editor and horizontal shortcuts cycle questions", async () => {
+	const { press, render, result } = openQuestionnaire();
+	for (const [i, key] of ["\t", "h", "l", "a", "d", "\x1b[D", "\x1b[C", "\t"].entries()) {
+		press(key);
+		const focused = render().some((line) => line.includes(`> ${(i % 2) + 1}. `));
+		assert.ok(focused, JSON.stringify(key));
+	}
+	press("\t");
+	assert.ok(render().some((line) => line.includes("Reply in Pi")));
+	press("\x1b[Z", "\r", "\r", "\r");
+	assert.equal((await result)?.answers[1].value, "docs");
+});
+
+test("Other appends to the native draft without duplicating it", async () => {
 	const { ui, press, result, render, passThrough } = openQuestionnaire();
 	assert.equal(ui.getEditorText(), "");
-	for (const key of [" ", "j", "k", "依你建議", "\x1b[A", "\x1b[200~text\x1b[201~"])
+	for (const key of [" ", ..."hjklwasd", "依你建議", "\x1b[A", "\x1b[200~text\x1b[201~"])
 		assert.equal(passThrough(key), undefined);
 	ui.setEditorText("1.1");
-	press("\t", "j", "\t", "\t", "\r");
+	press("\t", "j", "j", "\r");
 	assert.ok(render().some((line) => line.includes("✓ 1.2 純文字")));
 	press("j", "\r");
 	assert.equal(ui.getEditorText(), "1.1\n2: ");
 	ui.setEditorText("1.1\n2 notes/");
-	press("\t", "\r");
+	press("\t", "\t", "j", "j", "\r");
 	assert.equal(ui.getEditorText(), "1.1\n2 notes/");
 	press("\r");
 	assert.deepEqual(
@@ -129,6 +163,7 @@ test("the framed widget keeps required errors visible and never sends invalid re
 
 test("Enter jumps to an unanswered required question and prechecks its recommendation for review", async () => {
 	const { ui, press, render, result } = openQuestionnaire(undefined, false, true);
+	ui.setEditorText("agree");
 	press("\r");
 	assert.ok(render().some((line) => line.includes("Required")));
 	assert.ok(render().some((line) => line.includes(">✓ 2.2 notes/")));
@@ -146,7 +181,7 @@ for (const [key, name] of [
 	test(`${name} unchecks a required answer without leaving the question`, async () => {
 		const { ui, press, render, result } = openQuestionnaire();
 		ui.setEditorText("agree");
-		press("\t", "\x1b[C", " ");
+		press("\t", "\x1b[C", "\r", " ");
 		assert.ok(render().some((line) => line.includes(">✓ 2.1")));
 		press(key);
 		assert.ok(render().some((line) => line.includes(">  2.1")));
@@ -160,7 +195,7 @@ for (const [key, name] of [
 test("Space toggles individual multi picks and Enter advances without toggling", async () => {
 	const { press, result, render } = openQuestionnaire(undefined, true);
 	assert.ok(render().some((line) => line.includes("[multi]")));
-	press("\t", " ", "j", " ", "k", " ");
+	press("\t", "\r", " ", "j", " ", "k", " ");
 	assert.ok(!render().some((line) => line.includes("✓ 1.1")));
 	press(" ", "\r", "\r", "\r");
 	const values = (await result)?.answers.map(({ value }) => value);

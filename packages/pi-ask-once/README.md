@@ -22,12 +22,14 @@ The extension registers the same `questionnaire` tool as Pi's `questionnaire.ts`
 
 ## Answer in the TUI
 
-Type in Pi’s input or press Tab to switch between the input and the choices. Press Enter in the input to submit. Pi restores your draft when the questionnaire closes.
+Press Enter with an empty input and no picks to start at the first question. With text or checked choices, Enter in the input submits your reply. Pi restores your draft when the questionnaire closes.
 
-- **Pick:** ↑/↓ moves between options, ←/→ between questions. Space toggles a choice. Enter selects and advances, or clears an already selected option. For `[multi]`, Enter advances without changing your picks.
+- **Questions:** Tab visits each question heading, then returns to the input. Shift+Tab goes in reverse. In the picker, ←/→, `h`/`l`, or `a`/`d` cycle between headings. Press `i` to return to the input directly.
+- **Move:** ↑/↓, `k`/`j`, or `w`/`s` move through every heading and answer, wrapping at both ends. Enter on a heading moves to its checked or first option.
+- **Pick:** Space toggles a choice. Enter selects and advances, or clears an already selected option. For `[multi]`, Enter advances without changing your picks.
 - **Type:** Enter `1.2, 2.1` for numbered choices or `2: text`, `2 text`, or `2. text` for your own answer. Shift+Enter adds a line. Typed answers replace single picks and combine with `[multi]` picks.
 - **Delegate:** Submitting numbered answers or checked choices accepts recommendations for the remaining optional questions. You can also type `agree` or `you decide` without picking anything.
-- **Required questions:** If you press Enter with a `[!]` question still unanswered, Pi jumps to the first one and checks any recommended choices for review. Press Enter to keep a checked recommendation and advance, or Space to toggle it. This does not submit the questionnaire.
+- **Required questions:** If you submit a reply with a `[!]` question still unanswered, Pi jumps to the first one and checks any recommended choices for review. Press Enter to keep a checked recommendation and advance, or Space to toggle it. This does not submit the questionnaire.
 - **Reply freely:** An unnumbered reply to multiple questions doesn’t imply agreement. To skip optional questions in a numbered reply, add a free reply on its own line without `agree`.
 - **Scroll or cancel:** Ctrl+PgUp/PgDn scrolls. Esc returns from the input to the choices. Press Esc there to cancel.
 
