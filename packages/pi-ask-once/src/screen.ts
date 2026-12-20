@@ -84,6 +84,10 @@ function mountQuestionnaire(
 		option = (selected.get(questions[current].id)?.[0]?.index ?? 1) - 1;
 	}
 
+	function recommendations(question: Question) {
+		return question.options.flatMap((item, i) => (item.recommended ? [optionAnswer(question, i)] : []));
+	}
+
 	function lastOption() {
 		const question = questions[current];
 		return question.options.length - (question.allowOther === false ? 1 : 0);
@@ -128,10 +132,17 @@ function mountQuestionnaire(
 			if (!keys.matches(data, "tui.input.submit")) return;
 			const draft = ui.getEditorText();
 			if (!draft.trim() && !selected.size) {
-				focusQuestion(0);
-				option = Math.max(
-					0,
-					questions[0].options.findIndex((item) => item.recommended),
+				for (const item of questions) {
+					const picks = recommendations(item);
+					if (!picks.length) continue;
+					selected.set(item.id, picks);
+					if (!item.multiSelect) prechecked.add(item.id);
+				}
+				focusAnswer(
+					Math.max(
+						0,
+						questions.findIndex((item) => !selected.has(item.id)),
+					),
 				);
 				tui.requestRender();
 				return { consume: true };
@@ -142,11 +153,9 @@ function mountQuestionnaire(
 				if (result.missingRequired !== undefined) {
 					const index = result.missingRequired - 1;
 					const missing = questions[index];
-					const recommendations = missing.options.flatMap((item, i) =>
-						item.recommended ? [optionAnswer(missing, i)] : [],
-					);
-					if (recommendations.length) {
-						selected.set(missing.id, recommendations);
+					const picks = recommendations(missing);
+					if (picks.length) {
+						selected.set(missing.id, picks);
 						if (!missing.multiSelect) prechecked.add(missing.id);
 						error += " Enter: keep · Space: toggle";
 					}
