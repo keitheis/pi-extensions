@@ -12,22 +12,18 @@ const questions: Question[] = [
 	{ id: "name", prompt: "What name?", options: [] },
 ];
 
-test("only explicit agreement fills unanswered optional questions", () => {
-	const selected = new Map();
-	for (const reply of ["2.1", "2: don't agree"]) {
-		const result = resolveAnswers(questions, selected, reply);
-		assert.match("error" in result ? result.error : "", /Unanswered: 1, 3/);
-	}
-	const result = resolveAnswers(questions, selected, "2.1, [OK go]!");
+test("partial answers fill unanswered optional questions without explicit agreement", () => {
+	const result = resolveAnswers(questions, new Map(), "2.1");
+	assert.deepEqual(resolveAnswers(questions, new Map([["path", [optionAnswer(questions[1], 0)]]]), ""), result);
+	assert.deepEqual(resolveAnswers(questions, new Map(), "2.1, [OK go]!"), result);
+	assert.ok("error" in resolveAnswers([questions[0]], new Map(), ""));
 	assert.ok("answers" in result);
-	assert.deepEqual(
-		result.answers.map(({ value, source }) => [value, source]),
-		[
-			["markdown", "recommended"],
-			["docs", "selected"],
-			[null, "delegated"],
-		],
-	);
+	const answers = result.answers.map(({ value, source }) => [value, source]);
+	assert.deepEqual(answers, [
+		["markdown", "recommended"],
+		["docs", "selected"],
+		[null, "delegated"],
+	]);
 });
 
 test("localized agreement is scoped to one questionnaire and cannot replace numbered choices", () => {
@@ -36,7 +32,7 @@ test("localized agreement is scoped to one questionnaire and cannot replace numb
 		assert.ok("answers" in resolveAnswers(questions, new Map(), `2.1, ${phrase}`, agreement));
 		assert.ok("error" in resolveAnswers(questions, new Map(), `2.1, ${phrase}`));
 	}
-	for (const reply of ["2.1", "2.1, don't go", "2.1, 不同意", "2.1, go?", "2.1, ..."]) {
+	for (const reply of ["2.1, don't go", "2.1, 不同意", "2.1, go?", "2.1, ..."]) {
 		assert.ok("error" in resolveAnswers(questions, new Map(), reply, agreement), reply);
 	}
 });
@@ -49,7 +45,7 @@ test("agreement cannot fill a required question, even with a recommendation", ()
 
 test("batch reply overrides keyboard picks and keeps custom text", () => {
 	const selected = new Map([["format", [optionAnswer(questions[0], 0)]]]);
-	const result = resolveAnswers(questions, selected, "1.2\n2.2: my notes, 2026.md\nagree");
+	const result = resolveAnswers(questions, selected, "1.2\n2.2: my notes, 2026.md");
 	assert.ok("answers" in result);
 	assert.deepEqual(
 		result.answers.map(({ value }) => value),
@@ -109,15 +105,13 @@ test("a batch can submit a free reply without picking or delegating optional que
 	assert.match("error" in blocked ? blocked.error : "", /Required .*2/);
 });
 
-test("numbered text in all three forms answers a required question alongside a free reply", () => {
+test("numbered text in each supported form answers a required question alongside a free reply", () => {
 	const freeReply = "其他設定暫緩決定";
-	for (const numbered of ["2:自訂答案", "2 自訂答案", "2自訂答案"]) {
+	for (const numbered of ["2:自訂答案", "2 自訂答案", "2. 自訂答案", "2自訂答案"]) {
 		const result = resolveAnswers(questions, new Map(), `${numbered}\n${freeReply}`);
 		assert.ok("answers" in result, JSON.stringify(result));
-		assert.deepEqual(
-			result.answers.map(({ id, value, source }) => [id, value, source]),
-			[["path", "自訂答案", "custom"]],
-		);
+		const answers = result.answers.map(({ id, value, source }) => [id, value, source]);
+		assert.deepEqual(answers, [["path", "自訂答案", "custom"]], numbered);
 		assert.equal(result.freeReply, freeReply);
 	}
 	assert.ok("error" in resolveAnswers(questions, new Map(), "4自訂答案\n2.1"));

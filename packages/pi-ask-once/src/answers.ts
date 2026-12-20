@@ -113,7 +113,7 @@ export function createAgreement(phrases: string[] = []) {
 export type Submission = { answers: Answer[]; freeReply?: string };
 
 export function parseNumberedCustom(line: string) {
-	const match = line.trim().match(/^([1-9]\d*)(?:(?:\.([1-9]\d*))?\s*[:：](.*)|(?![\d.])(.+))$/u);
+	const match = line.trim().match(/^([1-9]\d*)(?:(?:\.([1-9]\d*))?\s*[:：](.*)|(?:\.\s+|(?![\d.]))(.+))$/u);
 	if (!match) return undefined;
 	const [, question, other, afterColon, afterNumber] = match;
 	return {
@@ -215,6 +215,7 @@ export function resolveAnswers(
 		return { error: `Required [!]: number or select ${required.join(", ")}.`, missingRequired: required[0] };
 	}
 	const freeReply = freeLines.join("\n").trim();
+	if (!freeReply && unanswered.length < questions.length) agreed = true;
 	if (unanswered.length && !agreed && !freeReply) {
 		return { error: `Unanswered: ${unanswered.join(", ")}. Answer them or reply ${agreement.hint}.` };
 	}

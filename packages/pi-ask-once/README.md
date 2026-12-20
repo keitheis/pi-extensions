@@ -7,7 +7,7 @@
 
 ![Pi questionnaire showing numbered choices and recommendations above the input box](https://raw.githubusercontent.com/keitheis/pi-extensions/main/assets/pi-ask-once/preview.png)
 
-For example, type `2.1, ok go` to pick the first option for question 2 and accept the recommendations for the remaining optional questions. Default to Pi decides and required questions are answered by yourself.
+For example, type `2.1` to pick the first option for question 2 and accept the recommendations for the remaining optional questions. Pi decides where there’s no recommendation. Always answer `[!]` questions yourself.
 
 ## Install
 
@@ -25,10 +25,10 @@ The extension registers the same `questionnaire` tool as Pi's `questionnaire.ts`
 Type in Pi’s input or press Tab to switch between the input and the choices. Press Enter in the input to submit. Pi restores your draft when the questionnaire closes.
 
 - **Pick:** ↑/↓ moves between options, ←/→ between questions. Space toggles a choice. Enter selects and advances, or clears an already selected option. For `[multi]`, Enter advances without changing your picks.
-- **Type:** Enter `1.2, 2.1` for numbered choices or `2: custom answer` for your own answer. Shift+Enter adds a line. Typed answers replace single picks and combine with `[multi]` picks.
-- **Delegate:** Add `go ahead` or `you decide` to accept recommendations for unanswered optional questions. Pi decides where there’s no recommendation. Always answer `[!]` questions yourself.
+- **Type:** Enter `1.2, 2.1` for numbered choices or `2: text`, `2 text`, or `2. text` for your own answer. Shift+Enter adds a line. Typed answers replace single picks and combine with `[multi]` picks.
+- **Delegate:** Submitting numbered answers or checked choices accepts recommendations for the remaining optional questions. You can also type `agree` or `you decide` without picking anything.
 - **Required questions:** If you press Enter with a `[!]` question still unanswered, Pi jumps to the first one and checks any recommended choices for review. Press Enter to keep a checked recommendation and advance, or Space to toggle it. This does not submit the questionnaire.
-- **Reply freely:** An unnumbered reply to multiple questions doesn’t imply agreement. To skip optional questions in a numbered reply, add a free reply on its own line or explicitly delegate.
+- **Reply freely:** An unnumbered reply to multiple questions doesn’t imply agreement. To skip optional questions in a numbered reply, add a free reply on its own line without `agree`.
 - **Scroll or cancel:** Ctrl+PgUp/PgDn scrolls. Esc returns from the input to the choices. Press Esc there to cancel.
 
 For example:
@@ -44,7 +44,7 @@ For example:
    2.2 Other (reply 2: …)
 ```
 
-Reply `2.1, go ahead` for Markdown in `docs/`, or choose plain text and specify a path:
+Reply `2.1` for Markdown in `docs/`, or choose plain text and specify a path:
 
 ```text
 1.2

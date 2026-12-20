@@ -15,7 +15,7 @@ export default function (pi: ExtensionAPI) {
 			"In questionnaire, set required=true only when the user must answer personally. Use multiSelect=true for compatible choices that can be combined. Mark clear recommendations, at most one per single-select question.",
 			"Leave allowOther enabled unless the answer must be one of the listed options. An unnumbered reply to multiple questions is passed through as written, not treated as approval or delegation.",
 			"For non-English conversations, provide questionnaire agreementPhrases in the user's language: short explicit ways to accept recommendations or delegate remaining optional decisions. Never include refusals, uncertain replies or individual option labels.",
-			"If questionnaire is unavailable, list all numbered questions and choices in chat with [!], [multi] and (recommended) as appropriate. Wait for an explicit answer to every required question, and only use defaults or make delegated decisions on unanswered optional questions if the user explicitly agrees (e.g. agree or a local equivalent). Cancellation is not approval.",
+			"If questionnaire is unavailable, list all numbered questions and choices in chat with [!], [multi] and (recommended) as appropriate. Wait for an explicit answer to every required question, and use recommendations or decide remaining optional questions after a numbered answer without a separate free reply, or explicit agreement. Cancellation is not approval.",
 		],
 		parameters: questionnaireParams,
 		executionMode: "sequential",
