@@ -11,6 +11,13 @@ const REPORT_PATH = /\s*\bFull report:\s*(\S+)/i;
 const SEE_COMMAND = /\s*\bSee:\s*(\S[^\n]*?)\s*$/;
 const OPEN_DECISION = /\s*\b((?:\w+ )?undecided:)/i;
 
+function formatSender(from: string | undefined, theme?: Theme): string {
+	if (!from) return "";
+	if (!theme) return ` · ${from}`;
+	const [, address, name] = from.match(/^(\S+)\s+(.+)$/) ?? [from, from, ""];
+	return theme.fg("dim", ` · ${address}`) + (name ? ` ${theme.fg("accent", name)}` : "");
+}
+
 function formatHcNotes(markdown: string, theme?: Theme): string {
 	return markdown.replace(HC_NOTE, (_note, from: string | undefined, body: string) => {
 		const text = body
@@ -19,8 +26,7 @@ function formatHcNotes(markdown: string, theme?: Theme): string {
 			.replace(SEE_COMMAND, "\n\n**See:** `$1`")
 			.replace(OPEN_DECISION, "\n\n**⚠ $1**");
 		const label = theme?.fg("accent", "⇠ hc") ?? "⇠ hc";
-		const sender = from ? ` · ${from}` : "";
-		return `**${label}**${theme && sender ? theme.fg("dim", sender) : sender}\n\n${text}\n\n`;
+		return `**${label}**${formatSender(from, theme)}\n\n${text}\n\n`;
 	});
 }
 
