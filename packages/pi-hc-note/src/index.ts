@@ -15,7 +15,9 @@ function formatSender(from: string | undefined, theme?: Theme): string {
 	if (!from) return "";
 	if (!theme) return ` · ${from}`;
 	const [, address, name] = from.match(/^(\S+)\s+(.+)$/) ?? [from, from, ""];
-	return theme.fg("dim", ` · ${address}`) + (name ? ` ${theme.fg("accent", name)}` : "");
+	if (!name) return theme.fg("dim", ` · ${address}`);
+	const [, base, parent = ""] = name.match(/^(.+?)(-t\d[0-9a-z]*)?$/) ?? [name, name];
+	return `${theme.fg("dim", ` · ${address}`)} ${theme.fg("accent", base)}${parent && theme.fg("dim", parent)}`;
 }
 
 function formatHcNotes(markdown: string, theme?: Theme): string {
