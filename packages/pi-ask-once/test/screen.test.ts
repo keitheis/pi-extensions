@@ -10,7 +10,8 @@ import { type Component, getKeybindings, type TUI, visibleWidth } from "@earendi
 import { askQuestions } from "../src/screen.ts";
 
 function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendPath = false, recommendText = false) {
-	const tui = { terminal: { rows: 32 }, requestRender() {}, hasOverlay: () => false } as TUI;
+	const terminal = { rows: 32 };
+	const tui = { terminal, requestRender() {}, hasOverlay: () => false } as TUI;
 	const theme = { fg: (_color: string, text: string) => text } as Theme;
 	let input: TerminalInputHandler | undefined;
 	let widget: Component | undefined;
@@ -74,29 +75,36 @@ function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendP
 		ui,
 		press,
 		result,
-		render: (width = 80) => widget?.render(width) ?? [],
+		render(width = 80, rows = 32) {
+			terminal.rows = rows;
+			return widget?.render(width) ?? [];
+		},
 		passThrough: (key: string) => input?.(key),
 	};
 }
 
-for (const [name, recommendPath, focused] of [
-	["jumps to the first question without a recommendation", false, ">  2.1 docs/"],
-	["focuses the first recommendation when every question has one", true, ">✓ 1.2 純文字"],
-] as const) {
-	test(`empty Enter checks recommendations and ${name}`, async () => {
-		const { press, render, result } = openQuestionnaire(undefined, false, recommendPath, true);
-		press("\r");
-		const lines = render();
-		assert.ok(lines.some((line) => line.includes("✓ 1.2 純文字")));
-		assert.equal(
-			lines.some((line) => line.includes("✓ 2.2 notes/")),
-			recommendPath,
-		);
-		assert.ok(lines.some((line) => line.includes(focused)));
-		press("\x1b");
-		assert.equal(await result, null);
-	});
-}
+test("empty Enter checks recommendations and jumps to the first option without a recommendation", async () => {
+	const { press, render, result } = openQuestionnaire(undefined, false, false, true);
+	press("\r");
+	const lines = render();
+	assert.ok(lines.some((line) => line.includes("✓ 1.2 純文字")));
+	assert.ok(lines.some((line) => line.includes(">  2.1 docs/")));
+	press("\x1b");
+	assert.equal(await result, null);
+});
+
+test("when every question has recommendations, Enter scrolls to the last pick and a second Enter submits", async () => {
+	const { press, render, result } = openQuestionnaire(undefined, false, true, true);
+	press("\r");
+	const lines = render(80, 16);
+	assert.ok(lines.some((line) => line.includes("Reply in Pi")));
+	assert.ok(lines.some((line) => line.includes("✓ 2.2 notes/")));
+	press("\r");
+	assert.deepEqual(
+		(await result)?.answers.map((answer) => answer.value),
+		["txt", "notes"],
+	);
+});
 
 test("empty Enter without recommendations focuses the first option and vertical movement wraps across headings and answers", async () => {
 	const { press, render, result } = openQuestionnaire();

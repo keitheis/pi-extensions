@@ -138,12 +138,13 @@ function mountQuestionnaire(
 					selected.set(item.id, picks);
 					if (!item.multiSelect) prechecked.add(item.id);
 				}
-				focusAnswer(
-					Math.max(
-						0,
-						questions.findIndex((item) => !selected.has(item.id)),
-					),
-				);
+				const unanswered = questions.findIndex((item) => !selected.has(item.id));
+				if (unanswered !== -1) focusAnswer(unanswered);
+				else {
+					focusQuestion(questions.length - 1);
+					option = questions[current].options.findLastIndex((item) => item.recommended);
+					picking = false;
+				}
 				tui.requestRender();
 				return { consume: true };
 			}
@@ -248,7 +249,8 @@ function mountQuestionnaire(
 				});
 			}
 			for (const [i, choice] of choices.entries()) {
-				const active = picking && q === current && i === option;
+				const atCursor = q === current && i === option;
+				const active = picking && atCursor;
 				const checked = picks?.some((answer) => answer.index === i + 1);
 				const cursorRow = list.length;
 				const prefix = `${active ? ">" : " "}${checked ? "✓" : " "}`;
@@ -259,7 +261,7 @@ function mountQuestionnaire(
 				);
 				if (choice.description)
 					list.push(...wrapped(theme.fg("muted", `     ${stripVTControlCharacters(choice.description)}`)));
-				if (active) anchor = { start, end: cursorRow };
+				if (atCursor) anchor = { start, end: cursorRow };
 			}
 		}
 
