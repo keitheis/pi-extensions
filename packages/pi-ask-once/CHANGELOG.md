@@ -1,5 +1,12 @@
 # @keitheis/pi-ask-once
 
+## 1.1.1
+
+### Patch Changes
+
+- d9c3c40: On empty Enter, focus the first question’s first recommended option or, if none is recommended, its first option. Leave it unchecked.
+- 5974e28: Highlight the required [!] mark in the theme warning color.
+
 ## 1.1.0
 
 ### Minor Changes

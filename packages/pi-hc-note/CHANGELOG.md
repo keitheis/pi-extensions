@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+### Patch Changes
+
+- 32ee397: Highlight ⇠ hc in the theme accent color and dim the separator and sender.
+
 ## 0.1.0
 
 ### Minor Changes
