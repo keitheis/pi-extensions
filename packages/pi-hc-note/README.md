@@ -6,7 +6,7 @@ Shows `<hc>…</hc>` notes, the reports and alerts that hc (herdr-core) terminal
 
 ## Features
 
-- The header shows `⇠ hc` in bold with the theme’s accent color, followed by the sender when `from` is present: a dim `· address` and the terminal name in the accent color.
+- The header shows `⇠ hc` in bold with the theme’s accent color, followed by the sender when `from` is present: a dim `· address` and the terminal name in the accent color, with a trailing parent address such as `-t1v4` dimmed.
 - A `Full report: <path>` ending moves to its own `Report:` line, with the path as code.
 - A `See: <command>` ending (for example `See: hc read t1ck`) moves to its own line, with the command as code.
 - An `undecided:` sentence (for example `One undecided: …`) starts its own paragraph with a `⚠` mark.
