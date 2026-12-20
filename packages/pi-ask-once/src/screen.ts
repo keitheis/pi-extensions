@@ -129,6 +129,10 @@ function mountQuestionnaire(
 			const draft = ui.getEditorText();
 			if (!draft.trim() && !selected.size) {
 				focusQuestion(0);
+				option = Math.max(
+					0,
+					questions[0].options.findIndex((item) => item.recommended),
+				);
 				tui.requestRender();
 				return { consume: true };
 			}

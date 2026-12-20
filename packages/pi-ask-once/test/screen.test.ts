@@ -9,7 +9,7 @@ import type {
 import { type Component, getKeybindings, type TUI, visibleWidth } from "@earendil-works/pi-tui";
 import { askQuestions } from "../src/screen.ts";
 
-function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendPath = false) {
+function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendPath = false, recommendText = false) {
 	const tui = { terminal: { rows: 32 }, requestRender() {}, hasOverlay: () => false } as TUI;
 	const theme = { fg: (_color: string, text: string) => text } as Theme;
 	let input: TerminalInputHandler | undefined;
@@ -48,8 +48,8 @@ function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendP
 				multiSelect,
 				prompt: "選擇格式？",
 				options: [
-					{ value: "md", label: "Markdown", recommended: true },
-					{ value: "txt", label: "純文字" },
+					{ value: "md", label: "Markdown" },
+					{ value: "txt", label: "純文字", recommended: recommendText },
 				],
 			},
 			{
@@ -79,10 +79,19 @@ function openQuestionnaire(signal?: AbortSignal, multiSelect = false, recommendP
 	};
 }
 
-test("empty Enter starts at question one and vertical movement wraps across headings and answers", async () => {
+test("empty Enter focuses the first question's recommendation without checking it", async () => {
+	const { press, render, result } = openQuestionnaire(undefined, false, false, true);
+	press("\r");
+	assert.ok(render().some((line) => line.includes(">  1.2 純文字")));
+	press("\x1b");
+	assert.equal(await result, null);
+});
+
+test("empty Enter falls back to the first option and vertical movement wraps across headings and answers", async () => {
 	const { press, render, result } = openQuestionnaire();
 	for (const [key, row] of [
-		["\r", "1. 選擇格式"],
+		["\r", " 1.1 Markdown"],
+		["k", "1. 選擇格式"],
 		["\x1b[A", " 2.2 Other"],
 		["\x1b[B", "1. 選擇格式"],
 		["j", " 1.1 Markdown"],
@@ -93,8 +102,10 @@ test("empty Enter starts at question one and vertical movement wraps across head
 		["k", " 1.2 純文字"],
 	]) {
 		press(key);
-		const focused = render().some((line) => line.includes(`> ${row}`));
-		assert.ok(focused, row);
+		assert.ok(
+			render().some((line) => line.includes(`> ${row}`)),
+			row,
+		);
 	}
 	press("\x1b");
 	assert.equal(await result, null);
