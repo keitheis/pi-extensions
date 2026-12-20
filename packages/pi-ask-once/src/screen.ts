@@ -213,14 +213,14 @@ function mountQuestionnaire(
 			const picks = selected.get(question.id);
 			const onHeading = picking && q === current && option === heading;
 			if (onHeading) anchor = { start, end: start };
-			const required = question.required ? "[!] " : "";
+			const headingColor = picking && q === current ? "accent" : "text";
+			const required = question.required ? `${theme.fg("warning", "[!]")} ` : "";
 			const multi = question.multiSelect ? "[multi] " : "";
 			list.push(
 				...wrapped(
-					theme.fg(
-						picking && q === current ? "accent" : "text",
-						`${onHeading ? "> " : ""}${q + 1}. ${required}${multi}${stripVTControlCharacters(question.prompt)}`,
-					),
+					theme.fg(headingColor, `${onHeading ? "> " : ""}${q + 1}. `) +
+						required +
+						theme.fg(headingColor, `${multi}${stripVTControlCharacters(question.prompt)}`),
 				),
 			);
 			const choices = question.options.map((o) => ({
