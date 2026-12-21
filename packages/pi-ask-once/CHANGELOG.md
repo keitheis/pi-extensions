@@ -1,5 +1,12 @@
 # @keitheis/pi-ask-once
 
+## 1.1.2
+
+### Patch Changes
+
+- b35de2f: On empty Enter, check every recommended option and focus the first question without a recommendation. If no options are recommended, focus the first question’s first option.
+- 5128380: When every question has a recommendation, empty Enter checks all recommendations and scrolls to the last one. Press Enter again in the input to submit.
+
 ## 1.1.1
 
 ### Patch Changes
