@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- 21422e6: Show successful hc exit notifications and exit 10 NEEDS_FIX reports as a one-line summary. Click in fullscreen or use the tool expansion shortcut to reveal the full log.
+
 ## 0.1.2
 
 ### Patch Changes
