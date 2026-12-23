@@ -1,6 +1,6 @@
 {
 	"name": "@keitheis/pi-hc-note",
-	"version": "0.1.2",
+	"version": "0.2.0",
 	"description": "Pi extension that shows <hc> notes from hc (herdr-core) terminals as a readable block in the TUI transcript.",
 	"type": "module",
 	"license": "MIT",
