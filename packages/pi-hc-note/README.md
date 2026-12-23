@@ -7,6 +7,8 @@ Shows `<hc>…</hc>` notes, the reports and alerts that hc (herdr-core) terminal
 ## Features
 
 - The header shows `⇠ hc` in bold with the theme’s accent color, followed by the sender when `from` is present: a dim `· address` and the terminal name in the accent color, with a trailing parent address such as `-t1v4` dimmed.
+- Standalone `exit 0` notifications with `Last lines:` and a matching `Read: hc read …` collapse to a single line, for example `⇠ hc t1gb ts-2093-brevo-wait CLEAN ▸ checks finished, codex review completed head=c9c16d5`. The address and commit are dim, the name uses the accent color, and `CLEAN` before the arrow uses the success color. Click the message in fullscreen to toggle it, or use Pi’s expand-tools shortcut (Ctrl+O by default). Other failures stay expanded unless they match the `exit 10` report below.
+- `exit 10` with a final `NEEDS_FIX head=709b6be ci_fail=0 unresolved_threads=1` shows `NEEDS_FIX ▸ head=709b6be ci_fail=0 unresolved_threads=1` instead of progress. `NEEDS_FIX` and nonzero counts use the error color; the commit and zero counts are dim.
 - A `Full report: <path>` ending moves to its own `Report:` line, with the path as code.
 - A `See: <command>` ending (for example `See: hc read t1ck`) moves to its own line, with the command as code.
 - An `undecided:` sentence (for example `One undecided: …`) starts its own paragraph with a `⚠` mark.
