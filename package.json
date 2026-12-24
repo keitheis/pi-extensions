@@ -11,6 +11,7 @@
 		"extensions": [
 			"./packages/pi-ask-once/src/index.ts",
 			"./packages/pi-hc-note/src/index.ts",
+			"./packages/pi-pal/src/index.ts",
 			"./packages/pi-show-timestamp/src/index.ts"
 		]
 	},
