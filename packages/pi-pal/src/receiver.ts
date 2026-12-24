@@ -9,7 +9,7 @@ import type { Store } from "./store.ts";
 
 const customType = "pi-pal:report";
 const lease = 60_000;
-function gone(pid: number) {
+export function gone(pid: number) {
 	if (!Number.isSafeInteger(pid) || pid <= 0) return false;
 	try {
 		process.kill(pid, 0);
@@ -51,6 +51,7 @@ export function receiver(
 	pi: ExtensionAPI,
 	ctx: ExtensionContext,
 	mode: "manual" | "resume" | "continue" = "manual",
+	through = Infinity,
 ) {
 	const box = mailbox(store, actor);
 	const id = actor.agentId;
@@ -69,7 +70,7 @@ export function receiver(
 	function reconcile(db: DatabaseSync, claim: boolean, allowWake = true) {
 		const row = requireCurrent(db, actor);
 		const waiting = db
-			.prepare(`SELECT m.id,m.wake_attempted,d.pid,d.generation,d.claimed,d.expires,d.wake,r.worker_id,r.status,r.body,r.late,t.wake_parent,t.state,a.owner_leaf
+			.prepare(`SELECT m.rowid AS sequence,m.id,m.wake_attempted,d.pid,d.generation,d.claimed,d.expires,d.wake,r.worker_id,r.status,r.body,r.late,t.wake_parent,t.state,a.owner_leaf
    FROM messages m JOIN reports r ON r.id=m.report_id JOIN tasks t ON t.id=r.task_id
    LEFT JOIN assignments a ON a.task_id=t.id LEFT JOIN deliveries d ON d.message_id=m.id
    WHERE m.recipient_id=? AND m.state IN ('pending','in_flight') ORDER BY m.rowid`)
@@ -106,7 +107,7 @@ export function receiver(
 			if (!claim || !ctx.isIdle() || (item.owner_leaf !== null && !branch.some((e) => e.id === item.owner_leaf)))
 				continue;
 			const wake =
-				mode === "manual" &&
+				(mode === "manual" || Number(item.sequence) > through) &&
 				item.wake_parent === 1 &&
 				!!item.owner_leaf &&
 				item.wake_attempted === 0 &&

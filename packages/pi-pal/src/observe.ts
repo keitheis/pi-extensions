@@ -4,6 +4,7 @@ import type { Binding, Registry } from "./backend.ts";
 import { PalError } from "./error.ts";
 import { hc } from "./hc.ts";
 import { receiver } from "./receiver.ts";
+import { continueTask, recoveryMode } from "./recovery.ts";
 import { registry } from "./registry.ts";
 import { loadSqlite, openStore, type Store } from "./store.ts";
 
@@ -11,6 +12,7 @@ export function observe(pi: ExtensionAPI) {
 	let store: Store | undefined;
 	let pal: Registry | undefined;
 	let inbox: ReturnType<typeof receiver> | undefined;
+	let continuation: NodeJS.Timeout | undefined;
 	let timer: NodeJS.Timeout | undefined;
 	let binding: Binding | undefined;
 	let disabled = true;
@@ -34,9 +36,38 @@ export function observe(pi: ExtensionAPI) {
 		const sessionFile = ctx.sessionManager?.getSessionFile();
 		if (!address || !sessionFile || !existsSync(sessionFile)) return;
 		store ??= await openStore(getAgentDir());
-		pal ??= registry(store, hc);
+		const runtime = () => ({
+			model: `${ctx.model?.provider}/${ctx.model?.id}`,
+			thinking: pi.getThinkingLevel(),
+			cwd: ctx.cwd,
+		});
+		pal ??= registry(store, hc, process.env.PI_PAL_INTENT ? runtime() : undefined);
 		binding = await pal.bind({ sessionId: ctx.sessionManager.getSessionId(), sessionFile, startedAt }, address);
-		inbox = receiver(store, binding, pi, ctx);
+		const { mode, through } = recoveryMode(store, ctx.sessionManager.getSessionId());
+		inbox = receiver(store, binding, pi, ctx, mode, through);
+		if (mode === "continue") {
+			const active = store,
+				bound = binding;
+			continuation = setTimeout(() => {
+				if (disabled) return;
+				void continueTask(
+					active,
+					hc,
+					bound,
+					runtime,
+					(prompt) => pi.sendUserMessage(prompt),
+					() =>
+						active === store &&
+						bound === binding &&
+						!disabled &&
+						ctx.isIdle() &&
+						ctx.sessionManager.getSessionFile() === sessionFile,
+				).catch(() => {
+					if (active === store)
+						ctx.ui.notify("Pi Agent Link: continuation not confirmed; check task status", "warning");
+				});
+			}, 0);
+		}
 		timer = setInterval(() => void passive(ctx, async () => inbox?.scan()), 15000);
 		timer.unref();
 		inbox.scan(false);
@@ -78,6 +109,7 @@ export function observe(pi: ExtensionAPI) {
 			ctx.ui.notify(`Pi Agent Link shutdown: ${error}`, "warning");
 		} finally {
 			disabled = true;
+			clearTimeout(continuation);
 			clearInterval(timer);
 			inbox = undefined;
 			store?.close();

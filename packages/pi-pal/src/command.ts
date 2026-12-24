@@ -3,7 +3,11 @@ import { openPal, PalError, type PalOptions } from "./api.ts";
 
 const help = `Usage: pi-pal <command> [--json] (or /pal <command>)
   status | tree | inbox | inbox open <messageId> | ack <messageId>
-  task start --agent <id> --key <assignment> [--ack auto|manual] [--wake-parent]
+  task start --agent <id> --key <assignment> [--ack auto|manual] [--wake-parent] [--recovery detect|resume|continue]
+  recover <agentId> [--apply]
+  CLI only: daemon run [--apply]
+  CLI only: run --session <uuid> -- <absolute-launcher> --model <provider/id> --thinking <level>
+  Trust: private <profile>/pi-pal/launcher.json {"launcher":"/absolute/path","exclusive":true}
   task cancel <taskId> | task unblock <taskId>
   report --task <id> --key <attempt> --status completed|blocked --file <path>
 Use the bound Pi session. Only /pal inbox open records a branch for auto-ack.`;
@@ -24,6 +28,26 @@ function options(args: string[], names: string[]) {
 }
 function parse(args: string[]): (pal: Awaited<ReturnType<typeof openPal>>) => Promise<unknown> {
 	const [cmd, sub, id] = args;
+	if ((args.length === 2 || (args.length === 3 && id === "--apply")) && sub && !sub.startsWith("-")) {
+		if (cmd === "recover") return (pal) => pal.recover(sub, id === "--apply");
+		if (cmd === "daemon" && sub === "run")
+			return async (pal) => {
+				const ctrl = new AbortController(),
+					stop = () => ctrl.abort();
+				process.on("SIGINT", stop);
+				process.on("SIGTERM", stop);
+				try {
+					return await pal.daemon(ctrl.signal, id === "--apply");
+				} finally {
+					process.off("SIGINT", stop);
+					process.off("SIGTERM", stop);
+				}
+			};
+	}
+	if (cmd === "run" && sub === "--session" && id) {
+		if (args[3] === "--intent" && args.length === 5 && args[4]) return (pal) => pal.run(id, [], args[4]);
+		if (args[3] === "--" && args.length === 9) return (pal) => pal.run(id, args.slice(4));
+	}
 	if (args.length === 1) {
 		if (cmd === "status") return (pal) => pal.status();
 		if (cmd === "tree") return (pal) => pal.tree();
@@ -36,14 +60,21 @@ function parse(args: string[]): (pal: Awaited<ReturnType<typeof openPal>>) => Pr
 		if (cmd === "task" && sub === "unblock") return (pal) => pal.unblock(id);
 	}
 	if (cmd === "task" && sub === "start") {
-		const { agent, key, ack, "wake-parent": wake } = options(args.slice(2), ["agent", "key", "ack", "wake-parent"]);
+		const {
+			agent,
+			key,
+			ack,
+			recovery,
+			"wake-parent": wake,
+		} = options(args.slice(2), ["agent", "key", "ack", "recovery", "wake-parent"]);
 		if (
 			typeof agent !== "string" ||
+			(recovery !== undefined && recovery !== "detect" && recovery !== "resume" && recovery !== "continue") ||
 			typeof key !== "string" ||
 			(ack !== undefined && ack !== "manual" && ack !== "auto")
 		)
 			usage();
-		return (pal) => pal.startTask(agent, key, { ack, wakeParent: wake === true });
+		return (pal) => pal.startTask(agent, key, { ack, recovery, wakeParent: wake === true });
 	}
 	if (cmd === "report") {
 		const { task, key, status, file } = options(args.slice(1), ["task", "key", "status", "file"]);
@@ -65,6 +96,7 @@ export async function command(argv: string[], config: PalOptions) {
 		const args = argv.filter((v) => v !== "--json");
 		if (!args.length || (args.length === 1 && ["--help", "-h", "help"].includes(args[0])))
 			return { code: 0, text: json ? output({ help }) : help };
+		if (config.sessionManager && (args[0] === "run" || args[0] === "daemon")) usage();
 		const execute = parse(args);
 		const pal = await openPal(config);
 		try {

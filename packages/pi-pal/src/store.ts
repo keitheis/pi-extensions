@@ -47,6 +47,12 @@ PRAGMA application_id=${applicationId};
 PRAGMA user_version=${version};`;
 
 const deliverySchema = `
+CREATE TABLE IF NOT EXISTS managed (
+ session_id TEXT PRIMARY KEY, lock TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS scheduler (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), pid INTEGER NOT NULL
+) STRICT;
 CREATE TABLE IF NOT EXISTS assignments (
  task_id TEXT PRIMARY KEY REFERENCES tasks(id), owner_leaf TEXT, generation INTEGER NOT NULL
 ) STRICT;

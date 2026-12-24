@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import type { Backend, Binding, Session } from "./backend.ts";
+import { daemon } from "./daemon.ts";
 import { PalError } from "./error.ts";
 import { hc } from "./hc.ts";
 import { mailbox } from "./mailbox.ts";
+import { checkCaller, recover, runManaged } from "./recovery.ts";
 import { registry, requireCurrent, token, verifyFile } from "./registry.ts";
 import { openStore } from "./store.ts";
 import { tasks } from "./tasks.ts";
@@ -83,6 +85,7 @@ export async function openPal({ profileDir, backend = hc, sessionManager }: PalO
 				.get(current.sessionId) as Binding | undefined;
 			if (!binding) throw denied();
 			const row = requireCurrent(db, binding);
+			checkCaller(db, current.sessionId, binding.generation, !!sessionManager);
 			if (row.file !== file || row.address !== address || row.terminal !== token(terminal)) throw denied();
 			return { ...binding };
 		});
@@ -92,6 +95,15 @@ export async function openPal({ profileDir, backend = hc, sessionManager }: PalO
 		profileDir: store.profileDir,
 		close: store.close,
 		...reg,
+		async recover(agentId: string, apply = false) {
+			return recover(store, backend, agentId, apply, (await caller()).actor);
+		},
+		async run(sessionId: string, args: string[], intent?: string) {
+			return runManaged(store, backend, sessionId, args, intent);
+		},
+		async daemon(signal: AbortSignal, apply = false) {
+			return daemon(store, backend, apply, signal);
+		},
 		async status() {
 			const { actor, work } = await caller();
 			return {

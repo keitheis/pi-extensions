@@ -4,6 +4,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Policy } from "./api.ts";
 import type { Backend, Binding } from "./backend.ts";
 import { PalError } from "./error.ts";
+import { requireManaged } from "./recovery.ts";
 import { requireCurrent, token } from "./registry.ts";
 import type { Store } from "./store.ts";
 
@@ -146,6 +147,10 @@ export function tasks(store: Store, actor: Binding, backend: Backend) {
 				const retry = prior(db);
 				if (retry) return retry;
 				requireCurrent(db, binding);
+				if (recovery !== "detect") {
+					requireManaged(db, child.sessionId, binding.generation, p, c, store.profileDir);
+					if (c.piSession !== child.sessionId || p.piSession !== parent.sessionId) throw denied();
+				}
 				if (
 					db
 						.prepare("SELECT 1 FROM tasks WHERE worker_id=? AND state IN ('running','blocked','interrupted')")

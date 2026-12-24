@@ -4,6 +4,13 @@ export interface Terminal {
 	pid: number;
 	parent?: string;
 	piSession?: string | null;
+	sessionLabel?: string;
+	keep?: boolean;
+	cwd?: string;
+	reason?: string;
+	exitCode?: number;
+	watchdog?: boolean;
+	sessionArg?: string;
 	state: "live" | "finished";
 }
 
@@ -32,4 +39,12 @@ export interface Registry {
 export interface Backend {
 	inspect(address: string): Promise<Terminal | undefined>;
 	list(): Promise<Terminal[]>;
+	label?(address: string, sessionId: string): Promise<void>;
+	launchResume?(spec: {
+		parent: string;
+		sessionId: string;
+		profileDir: string;
+		cwd: string;
+		intent: string;
+	}): Promise<string | undefined>;
 }

@@ -4,6 +4,7 @@ import { join, sep } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Backend, Binding, Registry, Session, Terminal } from "./backend.ts";
 import { PalError } from "./error.ts";
+import { bindManaged, detectBypass, type Runtime } from "./recovery.ts";
 import type { openStore } from "./store.ts";
 
 export function verifyFile(profile: string, { sessionId, sessionFile }: Session) {
@@ -74,9 +75,10 @@ function link(db: DatabaseSync, child: string, parent: string) {
 	).run(parent, child, child);
 }
 
-export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: Backend): Registry {
+export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: Backend, runtime?: Runtime): Registry {
 	return {
 		async bind(session, address) {
+			const managed = detectBypass(store, session.sessionId);
 			const startedAt = session.startedAt ?? Date.now();
 			const file = verifyFile(store.profileDir, session);
 			const [before, priorOccupant] = store.write((db) => [
@@ -90,7 +92,7 @@ export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: 
 			const key = token(terminal);
 			if (before?.active && before.address !== address) {
 				const old = await backend.inspect(before.address);
-				if (!old || (token(old) === before.terminal && old.state === "live"))
+				if ((!old && !managed) || (old && token(old) === before.terminal && old.state === "live"))
 					throw new PalError("CONFLICT", "Previous terminal may still be active");
 			}
 			const parent = terminal.parent ? await backend.inspect(terminal.parent) : undefined;
@@ -105,6 +107,7 @@ export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: 
 					throw new PalError("CONFLICT", "Concurrent terminal binding");
 				if (occupant?.terminal === key) {
 					if (occupant.sessionId !== session.sessionId) throw new PalError("CONFLICT", "Terminal already bound");
+					bindManaged(db, session.sessionId, occupant, terminal, parent, runtime, store.profileDir);
 					return { agentId: occupant.agentId, generation: occupant.generation };
 				}
 				if (occupant) release(db, occupant);
@@ -143,6 +146,7 @@ export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: 
 					)
 					.all(startedAt, key, address, terminal.created);
 				for (const child of waiting) link(db, String(child.agentId), agentId);
+				bindManaged(db, session.sessionId, { agentId, generation }, terminal, parent, runtime, store.profileDir);
 				return { agentId, generation };
 			});
 		},
