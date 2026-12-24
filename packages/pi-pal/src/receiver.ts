@@ -3,21 +3,13 @@ import type { DatabaseSync } from "node:sqlite";
 import type { ExtensionAPI, ExtensionContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 import type { Binding, Turn } from "./backend.ts";
 import { PalError } from "./error.ts";
-import { acknowledge, mailbox } from "./mailbox.ts";
+import { acknowledge } from "./mailbox.ts";
+import { gone, ownStart } from "./process.ts";
 import { requireCurrent, verifyFile } from "./registry.ts";
 import type { Store } from "./store.ts";
 
 const customType = "pi-pal:report";
 const lease = 60_000;
-export function gone(pid: number) {
-	if (!Number.isSafeInteger(pid) || pid <= 0) return false;
-	try {
-		process.kill(pid, 0);
-		return false;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "ESRCH";
-	}
-}
 function markers(file: string, sessionId: string, recipient: string) {
 	const lines = readFileSync(file, "utf8").trimEnd().split("\n");
 	const header = JSON.parse(lines[0]);
@@ -53,7 +45,6 @@ export function receiver(
 	mode: "manual" | "resume" | "continue" = "manual",
 	through = Infinity,
 ) {
-	const box = mailbox(store, actor);
 	const id = actor.agentId;
 	const session = ctx.sessionManager;
 	const warned = new Set<string>();
@@ -70,15 +61,16 @@ export function receiver(
 	function reconcile(db: DatabaseSync, claim: boolean, allowWake = true) {
 		const row = requireCurrent(db, actor);
 		const waiting = db
-			.prepare(`SELECT m.rowid AS sequence,m.id,m.wake_attempted,d.pid,d.generation,d.claimed,d.expires,d.wake,r.worker_id,r.status,r.body,r.late,t.wake_parent,t.state,a.owner_leaf
+			.prepare(`SELECT m.rowid AS sequence,m.id,m.wake_attempted,d.pid,s.started,d.generation,d.claimed,d.expires,d.wake,r.worker_id,r.status,r.body,r.late,t.wake_parent,t.state,a.owner_leaf
    FROM messages m JOIN reports r ON r.id=m.report_id JOIN tasks t ON t.id=r.task_id
    LEFT JOIN assignments a ON a.task_id=t.id LEFT JOIN deliveries d ON d.message_id=m.id
+   LEFT JOIN claim_starts s ON s.message_id=m.id
    WHERE m.recipient_id=? AND m.state IN ('pending','in_flight') ORDER BY m.rowid`)
 			.all(id);
 		if (!waiting.length || (!ctx.isIdle() && waiting.every((item) => item.pid === null))) return;
 		check(db);
 		const exited = new Set(
-			waiting.filter((item) => item.pid !== null && gone(Number(item.pid))).map((item) => item.id),
+			waiting.filter((item) => item.pid !== null && gone(Number(item.pid), item.started)).map((item) => item.id),
 		);
 		const disk = markers(row.file, row.sessionId, id);
 		const now = Date.now();
@@ -117,6 +109,8 @@ export function receiver(
 			db.prepare(
 				"INSERT OR REPLACE INTO deliveries(message_id,pid,generation,claimed,expires,wake) VALUES(?,?,?,?,?,?)",
 			).run(messageId, process.pid, actor.generation, now, now + lease, Number(wake));
+			const started = ownStart();
+			if (started) db.prepare("INSERT INTO claim_starts(message_id,started) VALUES(?,?)").run(messageId, started);
 			db.prepare("UPDATE messages SET state='in_flight',wake_attempted=max(wake_attempted,?) WHERE id=?").run(
 				Number(wake),
 				messageId,
@@ -194,10 +188,5 @@ export function receiver(
 			if (turn) turn.answer = outcome === "completed" ? entryId : undefined;
 		},
 		settled,
-		open(messageId: string) {
-			store.write(check);
-			const leaf = session.getLeafId();
-			return leaf ? box.open(messageId, leaf) : box.read(messageId);
-		},
 	};
 }

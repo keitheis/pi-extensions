@@ -192,14 +192,6 @@ export function tasks(store: Store, actor: Binding, backend: Backend) {
 				return { state: "running" };
 			});
 		},
-		async interrupt(taskId: string, generation: number) {
-			return store.write((db) => {
-				const task = owned(db, taskId);
-				if (task.state !== "running" || task.generation !== generation) throw conflict();
-				db.prepare("UPDATE tasks SET state='interrupted' WHERE id=?").run(taskId);
-				return { state: "interrupted" };
-			});
-		},
 		list() {
 			return store.write((db) => {
 				requireCurrent(db, actor);

@@ -93,6 +93,20 @@ test("CLI, API and /pal share assignments, reports, opens and receipts", async (
 	assert.ok(!existsSync(marker));
 });
 
+test("tree retains inactive agents without probing their old HC addresses", async (t) => {
+	const { dir, reg, worker, backend, terminals } = await setup(t);
+	await reg.unbind(worker);
+	const owner = terminals.get("t1");
+	assert.ok(owner);
+	owner.piSession = "owner";
+	const inspect = t.mock.method(backend, "inspect");
+	const api = await openPal({ profileDir: dir, backend });
+	t.after(() => api.close());
+	const { agents } = await api.tree();
+	assert.equal(agents.find((a) => a.agentId === worker.agentId)?.state, "unknown");
+	assert.ok(!inspect.mock.calls.some((call) => call.arguments[0] === "t2"));
+});
+
 test("CLI rejects invalid options, stale shell and cross-profile callers, and unsafe files", async (t) => {
 	const { cli, childEnv, start, dir, api } = await setup(t);
 	const taskId = await start("file");

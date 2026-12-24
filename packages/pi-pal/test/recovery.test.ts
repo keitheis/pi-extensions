@@ -9,6 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Backend, Terminal } from "../src/backend.ts";
 import { daemon } from "../src/daemon.ts";
 import { recover } from "../src/recovery.ts";
+import { tasks } from "../src/tasks.ts";
 import { pair } from "./pair.ts";
 
 test("plain HC is detect-only, even when wake is authorized", async (t) => {
@@ -244,6 +245,17 @@ test("duplicate HC session permanently fences automatic recovery", async (t) => 
 	await p.plan();
 	assert.equal(p.spec.length, 0);
 });
+test("completion during a pending recovery cancels the handoff", async (t) => {
+	const p = await crashed(t, "continue");
+	await p.plan();
+	assert.equal(p.parent.list()[0].state, "interrupted");
+	const original = tasks(p.store, { agentId: p.agent, generation: 1 }, p.backend);
+	assert.equal((await original.report(p.taskId, "done", "completed", "ok")).late, false);
+	assert.equal(p.parent.list()[0].state, "completed");
+	assert.notEqual((await p.run("t4", p.spec[0]).done)[0], 0);
+	assert.equal(p.text("opens").trim().split("\n").length, 1);
+});
+
 test("cancellation after a lost launch response prevents Pi startup", async (t) => {
 	const p = await crashed(t, "continue");
 	await p.plan();

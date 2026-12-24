@@ -60,6 +60,11 @@ CREATE TABLE IF NOT EXISTS deliveries (
  message_id TEXT PRIMARY KEY REFERENCES messages(id), pid INTEGER NOT NULL,
  generation INTEGER NOT NULL, claimed INTEGER NOT NULL, expires INTEGER NOT NULL, wake INTEGER NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS claim_starts (
+ message_id TEXT UNIQUE REFERENCES deliveries(message_id) ON DELETE CASCADE,
+ scheduler INTEGER UNIQUE REFERENCES scheduler(singleton) ON DELETE CASCADE,
+ started TEXT NOT NULL, CHECK ((message_id IS NULL) != (scheduler IS NULL))
+) STRICT;
 CREATE TABLE IF NOT EXISTS opened (
  message_id TEXT PRIMARY KEY REFERENCES receipts(message_id), leaf TEXT NOT NULL
 ) STRICT;`;

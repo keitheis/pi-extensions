@@ -38,7 +38,7 @@ hc run --bg --no-notify --parent "$parent_address" -- /usr/bin/env \
 
 Use actual supported model and thinking settings. After persistence, add `--recovery resume` or `--recovery continue` to task start. Parent: `/pal recover <workerId>` previews; append `--apply` only after checking HC, both old processes and the task. Only verified managed crashes qualify. Resume reopens without a prompt. Continue may spend tokens on one request to check external results first. Backlog delivery during recovery does not authorize another wake. Use the same `pi-pal run` path for manual managed reopens, never bypass the lock with direct `pi --session`. Unknown launches or deaths can leave a lock pending; inspect before acting. The protocol cannot exclude arbitrary programs writing JSONL.
 
-`pi-pal daemon run` runs a foreground scheduler for the profile. `--apply` explicitly authorizes eligible recovery; it does not change task policy. No service is installed.
+`pi-pal daemon run` runs a foreground scheduler for the profile. `--apply` explicitly authorizes eligible recovery; it does not change task policy. No service is installed. The scheduler and inbox record process start identities alongside PIDs so a reused PID does not block recovery. If the start identity is missing (including older claims) or cannot be verified, PAL waits for proof of exit rather than risk duplicate work.
 
 ## Interfaces and storage
 

@@ -1,15 +1,17 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Backend } from "./backend.ts";
 import { PalError } from "./error.ts";
-import { gone } from "./receiver.ts";
+import { gone, ownStart } from "./process.ts";
 import { recover } from "./recovery.ts";
 import type { Store } from "./store.ts";
 
 export async function daemon(store: Store, backend: Backend, apply: boolean, signal: AbortSignal) {
 	store.write((db) => {
-		const owner = db.prepare("SELECT pid FROM scheduler").get();
-		if (owner && !gone(Number(owner.pid))) throw new PalError("BUSY", "Another scheduler may be active");
+		const owner = db.prepare("SELECT pid,started FROM scheduler LEFT JOIN claim_starts ON singleton=scheduler").get();
+		if (owner && !gone(Number(owner.pid), owner.started)) throw new PalError("BUSY", "Another scheduler may be active");
 		db.prepare("INSERT OR REPLACE INTO scheduler VALUES(1,?)").run(process.pid);
+		const started = ownStart();
+		if (started) db.prepare("INSERT INTO claim_starts(scheduler,started) VALUES(1,?)").run(started);
 	});
 	try {
 		while (!signal.aborted) {

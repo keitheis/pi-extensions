@@ -136,7 +136,7 @@ test("auto ACK needs explicit open before a successful, settled descendant turn,
 	pending();
 	r.turnStart();
 	append("old");
-	r.open(messageId);
+	inbox.open(messageId, "old");
 	r.turnEnd("old", "completed");
 	r.settled(false);
 	pending();

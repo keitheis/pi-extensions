@@ -26,17 +26,13 @@ test("assignment and report retries stay idempotent across unblock, cancellation
 	assert.equal(parent.list().find((x) => x.taskId === next)?.state, "cancelled");
 });
 
-test("original worker may finish interrupted work but not take over a successor generation", async (t) => {
+test("a replacement cannot take over an earlier assignment", async (t) => {
 	const { reg, worker, bind, start, child, parent, store, backend } = await pair(t);
-	const first = await start("one");
-	await parent.interrupt(first, worker.generation);
-	assert.equal((await child.report(first, "done", "completed", "ok")).late, false);
 	const next = await start("two");
-	await parent.interrupt(next, worker.generation);
 	await reg.unbind(worker);
 	const replacement = await bind("worker", "t3", "t1");
 	assert.equal((await child.report(next, "old", "completed", "stale")).late, true);
-	assert.equal(parent.list().find((x) => x.taskId === next)?.state, "interrupted");
+	assert.equal(parent.list().find((x) => x.taskId === next)?.state, "running");
 	await assert.rejects(tasks(store, replacement, backend).report(next, "new", "completed", "forged"), {
 		code: "IDENTITY",
 	});

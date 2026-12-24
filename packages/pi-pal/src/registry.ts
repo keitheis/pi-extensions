@@ -153,8 +153,8 @@ export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: 
 		async inspectBinding(agentId) {
 			const row = store.write((db) => lookup(db, "id", agentId));
 			if (!row) throw new PalError("IDENTITY", "No such agent");
-			const terminal = await backend.inspect(row.address);
-			const state = row.active && terminal && token(terminal) === row.terminal ? terminal.state : "unknown";
+			const terminal = row.active ? await backend.inspect(row.address) : undefined;
+			const state = terminal && token(terminal) === row.terminal ? terminal.state : "unknown";
 			return { agentId, generation: row.generation, address: row.address, parentId: row.parentId, state };
 		},
 		async recordTurn(binding, turn) {

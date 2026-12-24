@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Backend, Binding, Terminal } from "./backend.ts";
 import { PalError } from "./error.ts";
-import { gone } from "./receiver.ts";
+import { gone } from "./process.ts";
 import { requireCurrent, token, verifyFile } from "./registry.ts";
 import type { Store } from "./store.ts";
 
