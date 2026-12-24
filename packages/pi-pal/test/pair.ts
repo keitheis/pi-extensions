@@ -94,6 +94,7 @@ export async function pair(t: TestContext) {
 		append,
 		turn,
 		state,
+		ctx,
 		start,
 		file,
 	};

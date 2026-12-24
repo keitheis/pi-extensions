@@ -1,9 +1,16 @@
-export function main(args: string[]): number {
-	const help = "Usage: pi-pal [--help]\n\nPi Agent Link";
-	if (args.length === 0 || (args.length === 1 && ["-h", "--help"].includes(args[0]))) {
-		console.log(help);
-		return 0;
-	}
-	console.error(help);
-	return 2;
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { command } from "./command.ts";
+
+export async function main(args: string[]): Promise<number> {
+	const dir = process.env.PI_CODING_AGENT_DIR;
+	const profileDir = !dir
+		? join(homedir(), ".pi", "agent")
+		: dir.startsWith("~/")
+			? join(homedir(), dir.slice(2))
+			: dir;
+	const result = await command(args, { profileDir });
+	if (result.code && !args.includes("--json")) console.error(result.text);
+	else console.log(result.text);
+	return result.code;
 }

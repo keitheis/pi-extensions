@@ -1,16 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
+import type { Policy } from "./api.ts";
 import type { Backend, Binding } from "./backend.ts";
 import { PalError } from "./error.ts";
 import { requireCurrent, token } from "./registry.ts";
 import type { Store } from "./store.ts";
 
-export interface Policy {
-	ack?: "auto" | "manual";
-	recovery?: "detect" | "resume" | "continue";
-	wakeParent?: boolean;
-}
+export type { Policy } from "./api.ts";
+
 type Status = "blocked" | "completed";
 const limit = 256 * 1024;
 const denied = () => new PalError("IDENTITY", "Cannot verify assignment or caller");
