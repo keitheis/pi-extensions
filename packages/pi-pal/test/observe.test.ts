@@ -13,6 +13,7 @@ import {
 	SessionManager,
 } from "@earendil-works/pi-coding-agent";
 import pal from "../src/index.ts";
+import { openStore } from "../src/store.ts";
 
 function fixture(t: TestContext) {
 	const dir = mkdtempSync(join(tmpdir(), "pal-"));
@@ -151,4 +152,52 @@ test("duplicate events and idle never finish work; missing HC, in-memory session
 	assert.equal(db.prepare("SELECT count(*) AS count FROM agents").get()?.count, 2);
 	await emit("session_shutdown");
 	assert.match(warnings.join(" "), /incompatible/i);
+});
+
+test("a busy database during startup delays the inbox instead of losing it", async (t) => {
+	const dir = fixture(t);
+	const file = join(dir, "sessions", "one.jsonl");
+	mkdirSync(join(dir, "sessions"));
+	writeFileSync(file, '{"type":"session","id":"one"}\n');
+	(await openStore(dir)).close();
+	const db = new DatabaseSync(join(dir, "pi-pal/state.sqlite"));
+	t.after(() => db.close());
+	const handlers = new Map<string, (event: object, ctx: object) => Promise<void>>();
+	const delivered: object[] = [];
+	pal({
+		registerCommand() {},
+		getThinkingLevel: () => "off",
+		on: (name: string, fn: never) => handlers.set(name, fn),
+		appendEntry: (_type: string, data: object) => delivered.push(data),
+	} as unknown as ExtensionAPI);
+	let locked = false;
+	const ctx = {
+		isIdle: () => true,
+		sessionManager: {
+			getSessionId() {
+				if (!locked && db.prepare("SELECT 1 FROM agents").get()) {
+					db.exec("BEGIN IMMEDIATE");
+					locked = true;
+				}
+				return "one";
+			},
+			getSessionFile: () => file,
+			getBranch: () => [],
+		},
+		ui: {
+			notify() {
+				if (db.isTransaction) db.exec("ROLLBACK");
+			},
+		},
+	};
+	await handlers.get("session_start")?.({}, ctx);
+	assert.ok(locked && !db.isTransaction);
+	db.exec(`INSERT INTO tasks(id,owner_id,worker_id,generation,key,state) SELECT 'task',id,id,generation,'key','completed' FROM agents;
+ INSERT INTO reports(id,task_id,worker_id,key,status,body) SELECT 'report','task',id,'key','completed','done' FROM agents;
+ INSERT INTO messages(id,report_id,recipient_id) SELECT 'mail','report',id FROM agents`);
+	await handlers.get("agent_settled")?.({ aborted: false }, ctx);
+	await handlers.get("session_shutdown")?.({ reason: "quit" }, ctx);
+	assert.deepEqual(delivered, [
+		{ messageId: "mail", recipient: db.prepare("SELECT id FROM agents").get()?.id, sessionId: "one" },
+	]);
 });

@@ -31,7 +31,7 @@ export function observe(pi: ExtensionAPI) {
 		}
 	}
 	async function connect(ctx: ExtensionContext) {
-		if (binding) return;
+		if (inbox) return;
 		const address = process.env.HC_TERMINAL_ID;
 		const sessionFile = ctx.sessionManager?.getSessionFile();
 		if (!address || !sessionFile || !existsSync(sessionFile)) return;
@@ -42,7 +42,7 @@ export function observe(pi: ExtensionAPI) {
 			cwd: ctx.cwd,
 		});
 		pal ??= registry(store, hc, process.env.PI_PAL_INTENT ? runtime() : undefined);
-		binding = await pal.bind({ sessionId: ctx.sessionManager.getSessionId(), sessionFile, startedAt }, address);
+		binding ??= await pal.bind({ sessionId: ctx.sessionManager.getSessionId(), sessionFile, startedAt }, address);
 		const { mode, through } = recoveryMode(store, ctx.sessionManager.getSessionId());
 		inbox = receiver(store, binding, pi, ctx, mode, through);
 		if (mode === "continue") {
