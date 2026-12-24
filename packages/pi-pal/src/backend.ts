@@ -3,6 +3,7 @@ export interface Terminal {
 	created: number;
 	pid: number;
 	parent?: string;
+	piSession?: string | null;
 	state: "live" | "finished";
 }
 

@@ -46,6 +46,20 @@ CREATE TABLE receipts (
 PRAGMA application_id=${applicationId};
 PRAGMA user_version=${version};`;
 
+const deliverySchema = `
+CREATE TABLE IF NOT EXISTS assignments (
+ task_id TEXT PRIMARY KEY REFERENCES tasks(id), owner_leaf TEXT, generation INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS deliveries (
+ message_id TEXT PRIMARY KEY REFERENCES messages(id), pid INTEGER NOT NULL,
+ generation INTEGER NOT NULL, claimed INTEGER NOT NULL, expires INTEGER NOT NULL, wake INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS opened (
+ message_id TEXT PRIMARY KEY REFERENCES receipts(message_id), leaf TEXT NOT NULL
+) STRICT;`;
+
+export type Store = Awaited<ReturnType<typeof openStore>>;
+
 export async function loadSqlite() {
 	try {
 		return await import("node:sqlite");
@@ -135,7 +149,7 @@ export async function openStore(profile: string) {
 		const profileDir = realpathSync(profile);
 		const db = new DatabaseSync(prepareFile(profileDir), { timeout: 500, enableForeignKeyConstraints: true });
 		try {
-			transaction(db, () => {}, true);
+			transaction(db, (db) => db.exec(deliverySchema), true);
 			await enableWal(db);
 			return {
 				profileDir,

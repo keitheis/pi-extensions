@@ -6,7 +6,7 @@ import type { Backend, Binding, Registry, Session, Terminal } from "./backend.ts
 import { PalError } from "./error.ts";
 import type { openStore } from "./store.ts";
 
-function verifyFile(profile: string, { sessionId, sessionFile }: Session) {
+export function verifyFile(profile: string, { sessionId, sessionFile }: Session) {
 	try {
 		const file = realpathSync(sessionFile);
 		if (sessionId && file.startsWith(join(profile, "sessions") + sep)) {
@@ -31,7 +31,7 @@ function verifyFile(profile: string, { sessionId, sessionFile }: Session) {
 	throw new PalError("IDENTITY", "Session header or profile does not match");
 }
 
-const token = ({ address, created, pid }: Terminal) => JSON.stringify([address, created, pid]);
+export const token = ({ address, created, pid }: Terminal) => JSON.stringify([address, created, pid]);
 const current = `SELECT a.id AS agentId,a.session_file AS file,a.session_id AS sessionId,a.generation,a.parent_id AS parentId,b.address,b.identity,
  json_extract(b.identity,'$.startedAt') AS startedAt,json_extract(b.identity,'$.terminal') AS terminal,json_extract(b.identity,'$.active') AS active
  FROM agents a JOIN bindings b ON a.id=b.agent_id AND a.generation=b.generation`;
@@ -49,7 +49,7 @@ function lookup(db: DatabaseSync, by: "id" | "session_id" | "address", value: st
 	const condition = by === "address" ? `b.address=? AND json_extract(b.identity,'$.active')=1` : `a.${by}=?`;
 	return db.prepare(`${current} WHERE ${condition}`).get(value) as Row | undefined;
 }
-function requireCurrent(db: DatabaseSync, binding: Binding) {
+export function requireCurrent(db: DatabaseSync, binding: Binding) {
 	const row = lookup(db, "id", binding.agentId);
 	if (!row?.active || row.generation !== binding.generation)
 		throw new PalError("STALE", "Binding is no longer current");

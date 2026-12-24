@@ -1,10 +1,17 @@
 import { existsSync } from "node:fs";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { type Binding, openPal } from "./api.ts";
-import { loadSqlite } from "./store.ts";
+import type { Binding, Registry } from "./backend.ts";
+import { PalError } from "./error.ts";
+import { hc } from "./hc.ts";
+import { receiver } from "./receiver.ts";
+import { registry } from "./registry.ts";
+import { loadSqlite, openStore, type Store } from "./store.ts";
 
 export function observe(pi: ExtensionAPI) {
-	let pal: Awaited<ReturnType<typeof openPal>> | undefined;
+	let store: Store | undefined;
+	let pal: Registry | undefined;
+	let inbox: ReturnType<typeof receiver> | undefined;
+	let timer: NodeJS.Timeout | undefined;
 	let binding: Binding | undefined;
 	let disabled = true;
 	let startedAt: number;
@@ -13,6 +20,10 @@ export function observe(pi: ExtensionAPI) {
 		try {
 			await action();
 		} catch (error) {
+			if (binding && error instanceof PalError && error.code === "BUSY") {
+				ctx.ui.notify("Pi Agent Link busy: missed update; inbox check will retry", "warning");
+				return;
+			}
 			disabled = true;
 			ctx.ui.notify(`Pi Agent Link disabled: ${error}`, "warning");
 		}
@@ -22,8 +33,13 @@ export function observe(pi: ExtensionAPI) {
 		const address = process.env.HC_TERMINAL_ID;
 		const sessionFile = ctx.sessionManager?.getSessionFile();
 		if (!address || !sessionFile || !existsSync(sessionFile)) return;
-		pal ??= await openPal({ profileDir: getAgentDir() });
+		store ??= await openStore(getAgentDir());
+		pal ??= registry(store, hc);
 		binding = await pal.bind({ sessionId: ctx.sessionManager.getSessionId(), sessionFile, startedAt }, address);
+		inbox = receiver(store, binding, pi, ctx);
+		timer = setInterval(() => void passive(ctx, async () => inbox?.scan()), 15000);
+		timer.unref();
+		inbox.scan(false);
 	}
 	pi.on("session_start", async (_event, ctx) => {
 		disabled = false;
@@ -33,9 +49,11 @@ export function observe(pi: ExtensionAPI) {
 			await connect(ctx);
 		});
 	});
+	pi.on("turn_start", async (_event, ctx) => passive(ctx, async () => inbox?.turnStart()));
 	pi.on("turn_end", async (event, ctx) => {
 		await passive(ctx, async () => {
 			await connect(ctx);
+			inbox?.turnEnd(event.messageEntryId, event.outcome);
 			if (pal && binding)
 				await pal.recordTurn(binding, {
 					entryId: event.messageEntryId,
@@ -45,7 +63,12 @@ export function observe(pi: ExtensionAPI) {
 		});
 	});
 	pi.on("agent_end", async (_event, ctx) => passive(ctx, () => connect(ctx)));
-	pi.on("agent_settled", async (_event, ctx) => passive(ctx, () => connect(ctx)));
+	pi.on("agent_settled", async (event, ctx) =>
+		passive(ctx, async () => {
+			await connect(ctx);
+			inbox?.settled(event.aborted);
+		}),
+	);
 	pi.on("session_shutdown", async (event, ctx) => {
 		try {
 			const current = pal;
@@ -55,7 +78,10 @@ export function observe(pi: ExtensionAPI) {
 			ctx.ui.notify(`Pi Agent Link shutdown: ${error}`, "warning");
 		} finally {
 			disabled = true;
-			pal?.close();
+			clearInterval(timer);
+			inbox = undefined;
+			store?.close();
+			store = undefined;
 			pal = undefined;
 			binding = undefined;
 		}

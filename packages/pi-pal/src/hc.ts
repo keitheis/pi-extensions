@@ -27,7 +27,16 @@ async function inspect(address: string): Promise<Terminal | undefined> {
 		(item.parent != null && !local(item.parent))
 	)
 		return;
-	return { address, created: item.created_ms, pid: item.pid, parent: item.parent ?? undefined, state: item.state };
+	const session = item.labels?.["pi.session"];
+	const piSession = item.status?.app === "pi" ? (typeof session === "string" ? session : undefined) : null;
+	return {
+		address,
+		created: item.created_ms,
+		pid: item.pid,
+		parent: item.parent ?? undefined,
+		state: item.state,
+		piSession,
+	};
 }
 
 export const hc: Backend = {
