@@ -175,6 +175,15 @@ test("label failure before spawn does not block a verified retry", async (t) => 
 	assert.notEqual((await p.run("tx").done)[0], 0);
 	await p.run("t3").ready();
 });
+test("launcher that never starts does not block a retry after it is repaired", async (t) => {
+	const p = await managed(t);
+	const launcher = p.args[4],
+		source = readFileSync(launcher, "utf8");
+	writeFileSync(launcher, "#!/missing/node\n");
+	assert.notEqual((await p.run("t3").done)[0], 0);
+	writeFileSync(launcher, source);
+	await p.run("t4").ready();
+});
 test("scheduler survives transient HC errors", async (t) => {
 	const p = await crashed(t, "resume");
 	await daemon(

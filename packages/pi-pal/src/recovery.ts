@@ -526,7 +526,6 @@ export async function runManaged(store: Store, backend: Backend, id: string, arg
 				if (live.terminal !== restart.parent || parent?.piSession !== live.sessionId) throw denied("Owner changed");
 			}
 			if (!valid(store.profileDir, spec)) throw unsupported();
-			spawning = true;
 			const pi = spawn(
 				spec.launcher,
 				[
@@ -541,6 +540,11 @@ export async function runManaged(store: Store, backend: Backend, id: string, arg
 					env: { ...process.env, PI_CODING_AGENT_DIR: store.profileDir, PI_PAL_INTENT: lock.nonce, PI_WATCHD: "0" },
 				},
 			);
+			if (!pi.pid) {
+				pi.once("error", () => {});
+				throw denied("Cannot start trusted launcher");
+			}
+			spawning = true;
 			lock.child = pi.pid;
 			save(db, id, lock);
 			return pi;
