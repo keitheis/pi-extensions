@@ -126,3 +126,29 @@ test("CLI rejects invalid options, stale shell and cross-profile callers, and un
 		assert.equal(cli(["status"], bad, 1).code, "IDENTITY");
 	assert.equal((await api.status()).tasks[0].state, "running");
 });
+
+test("task start by terminal waits for registration and report defaults to the active, then latest, task", async (t) => {
+	const { reg, worker, bind, store, cli, childEnv, dir, terminals, backend } = await setup(t);
+	const owner = terminals.get("t1");
+	assert.ok(owner);
+	owner.piSession = "owner";
+	const api = await openPal({ profileDir: dir, backend });
+	t.after(() => api.close());
+	const path = join(dir, "report");
+	writeFileSync(path, "done");
+	const report = ["report", "--key", "done", "--status", "completed", "--file", path];
+	assert.equal(cli(report, childEnv, 1).code, "IDENTITY");
+	await reg.unbind(worker);
+	await assert.rejects(api.startTaskAt("t2", "a", {}, 0), /did not register/);
+	const pending = api.startTaskAt("t2", "a");
+	await bind("worker", "t2", "t1");
+	const { taskId } = await pending;
+	const first = cli(report, childEnv);
+	assert.deepEqual(cli(report, childEnv), first);
+	const row = store.write((db) => db.prepare("SELECT task_id,late FROM reports").get());
+	assert.deepEqual({ ...row }, { task_id: taskId, late: 0 });
+	const start = ["task", "start", "--key", "b"];
+	cli(start, {}, 2);
+	cli([...start, "--agent", worker.agentId, "--terminal", "t2"], {}, 2);
+	await assert.rejects(api.startTaskAt("t7", "c"), /not live/);
+});

@@ -26,16 +26,21 @@ test("assignment and report retries stay idempotent across unblock, cancellation
 	assert.equal(parent.list().find((x) => x.taskId === next)?.state, "cancelled");
 });
 
-test("a replacement cannot take over an earlier assignment", async (t) => {
+test("a reopened worker keeps its assignment only under the same owner", async (t) => {
 	const { reg, worker, bind, start, child, parent, store, backend } = await pair(t);
 	const next = await start("two");
 	await reg.unbind(worker);
+	const stranger = await bind("stranger", "t9");
+	const moved = await bind("worker", "t8", "t9");
+	assert.ok(stranger);
+	await assert.rejects(tasks(store, moved, backend).report(next, "new", "completed", "forged"), {
+		code: "IDENTITY",
+	});
+	await reg.unbind(moved);
 	const replacement = await bind("worker", "t3", "t1");
 	assert.equal((await child.report(next, "old", "completed", "stale")).late, true);
 	assert.equal(parent.list().find((x) => x.taskId === next)?.state, "running");
-	await assert.rejects(tasks(store, replacement, backend).report(next, "new", "completed", "forged"), {
-		code: "IDENTITY",
-	});
+	assert.equal((await tasks(store, replacement, backend).report(next, "new", "completed", "done")).late, false);
 });
 
 test("roles, terminal incarnation and atomic rollback on message failure", async (t) => {

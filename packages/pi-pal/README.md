@@ -15,15 +15,26 @@ hc run --bg --no-notify --label "pi.session=$id" -- /usr/bin/env \
   PI_CODING_AGENT_DIR="$profile" /absolute/bin/pi --session-id "$id"
 ```
 
-Make a first successful turn in each terminal to persist its transcript. Check `hc get <address>` for a live Pi status, matching `pi.session` label and expected parent. Use `/pal status` and `/pal tree` to check the actual agent IDs. A terminal address, name or stored parent link alone is not proof: a shell can outlive a crashed Pi. Launch Pi directly, not behind an interactive shell. Do not reuse a stale label after switching sessions. Use the default `<profile>/sessions` location, not a custom session directory.
+PAL labels each terminal it binds with `pi.session`, including ones started by hand. A new session registers at its first model response. Check `hc get <address>` for a live Pi status, matching `pi.session` label and expected parent. Use `/pal status` and `/pal tree` to check the actual agent IDs. A terminal address, name or stored parent link alone is not proof: a shell can outlive a crashed Pi. Launch Pi directly, not behind an interactive shell. Do not reuse a stale label after switching sessions. Use the default `<profile>/sessions` location, not a custom session directory.
 
-1. Parent: `/pal task start --agent <workerId> --key build-1 --ack manual`. Pass the returned task ID to the Worker. One active assignment per worker; use a fresh key for the next one.
-2. Worker: write a regular UTF-8 file (not a symlink, at most 256 KiB). Run `/pal report --task <taskId> --key result-1 --status completed --file report.txt`. A message ID means the snapshot was committed, not that anyone read it. Retry identical content with the same key. For `blocked`, the owner can `/pal task unblock <taskId>`; report completion with a new key. `/pal task cancel <taskId>` does not stop the process.
+1. Parent: `/pal task start --agent <workerId> --key build-1 --ack manual`. `--terminal <address>` can replace `--agent`; it waits up to 60 seconds for a new Worker to register. One active assignment per worker; use a fresh key for the next one.
+2. Worker: write a regular UTF-8 file (not a symlink, at most 256 KiB). Run `/pal report --key result-1 --status completed --file report.txt`. Without `--task`, it uses the active task, or else the latest one (as a late report). A message ID means the snapshot was committed, not that anyone read it. Retry identical content with the same key. For `blocked`, the owner can `/pal task unblock <taskId>`; report completion with a new key. `/pal task cancel <taskId>` does not stop the process.
 3. Parent: `/pal inbox`, `/pal inbox open <messageId>`, then `/pal ack <messageId>`. With default auto ACK, a notification alone is insufficient: open in Pi and finish a successful subsequent turn on that branch, or ACK explicitly. Manual reports always await ACK.
 
 By default reports only notify, without a model request or context injection. Only the assigning Parent can add `--wake-parent` **per task**. This can spend tokens: each eligible new message may start one idle Parent turn with an untrusted excerpt. Never execute report text. Delivery is reconciled against the transcript; a crash can leave an uncertain delivery or missed wake, not a guarantee of exactly-once external effects. Check the inbox before retrying. Avoid print mode for wake-enabled sessions.
 
-HC normally ends children when the parent exits. For an offline report add `--outlive-parent` to the **worker's** HC launch. Reopen the original Parent with its original UUID, label, profile and working directory; a fork cannot read its mail. A surviving Worker can report its existing assignment, but its HC parent address is still the old one. Stop it and relaunch its session under the reopened Parent before assigning more work. Pending reports are picked up on startup and by periodic checks (allow at least 15 seconds). An unattempted eligible wake can run on manual reopen. Lost transcripts, unknown terminal ownership and unresolved in-flight work require investigation, not reassignment by address.
+HC normally ends children when the parent exits. For an offline report add `--outlive-parent` to the **worker's** HC launch. Reopen the original Parent with its original UUID, label, profile and working directory; a fork cannot read its mail. A surviving Worker can report its existing assignment, but its HC parent address is still the old one. Stop it and relaunch its session under the reopened Parent before assigning more work. A session reopened directly under its task owner keeps its active task; under any other parent it cannot report it. Pending reports are picked up on startup and by periodic checks (allow at least 15 seconds). An unattempted eligible wake can run on manual reopen. Lost transcripts, unknown terminal ownership and unresolved in-flight work require investigation, not reassignment by address.
+
+## Errors, stalls and frozen workers
+
+Starting a task authorizes PAL to spend tokens on keeping it going. This covers a Worker with a running task, and a Parent that owns an unfinished task or has not finished handling a report that woke it. Other sessions are never retried.
+
+- **API error, after Pi's own retries:** continue after 3 minutes, then every 15 minutes, every 30 minutes after 3 hours and hourly after 6 hours, for up to 3 days. Login and rejected-request errors get one retry.
+- **Stall:** after 5 minutes without model output, abort the request and continue, at most twice in a row. The Pi process is not restarted.
+- **Long tool call:** alert after 30 minutes without interrupting it.
+- **Frozen Pi:** a Worker with a running task updates a heartbeat every 15 seconds. The Parent raises an alert when it stops for 3 minutes while the terminal is still live. PAL never kills it.
+
+Typing in the session or pressing Escape cancels a pending retry; so does `/reload`. Alerts for a Worker go to its Parent, as a notification or, with `--wake-parent`, as a model turn. A frozen or closed Parent cannot check its Workers. Do not also run a watchdog that restarts the same sessions.
 
 ## Managed recovery (optional)
 

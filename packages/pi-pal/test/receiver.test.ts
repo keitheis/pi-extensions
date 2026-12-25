@@ -23,6 +23,7 @@ test("Pi reload catches up offline reports with 0, 1, 0 provider calls and no de
 	});
 	Object.assign(process.env, { PI_CODING_AGENT_DIR: dir, HC_TERMINAL_ID: "t4", ANTHROPIC_API_KEY: "fake" });
 	t.mock.method(hc, "inspect", backend.inspect);
+	t.mock.method(hc, "label", async () => {});
 	const runtime = await ModelRuntime.create({ refreshOnCreate: false });
 	const model = runtime.getModels("anthropic")[0];
 	const requests: string[] = [];

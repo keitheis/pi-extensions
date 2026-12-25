@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import type { Backend, Binding, Session } from "./backend.ts";
 import { daemon } from "./daemon.ts";
 import { PalError } from "./error.ts";
@@ -91,6 +92,11 @@ export async function openPal({ profileDir, backend = hc, sessionManager }: PalO
 		});
 		return { actor, file, work: tasks(store, actor, backend), box: mailbox(store, actor) };
 	}
+	async function startTask(worker: string, key: string, policy: Policy = {}) {
+		const { work, file } = await caller();
+		const leaf = sessionManager ? sessionManager.getLeafId() : diskLeaf(file);
+		return work.startTask(worker, key, policy, leaf);
+	}
 	return {
 		profileDir: store.profileDir,
 		close: store.close,
@@ -137,10 +143,24 @@ export async function openPal({ profileDir, backend = hc, sessionManager }: PalO
 			}
 			return { agents };
 		},
-		async startTask(worker: string, key: string, policy: Policy = {}) {
-			const { work, file } = await caller();
-			const leaf = sessionManager ? sessionManager.getLeafId() : diskLeaf(file);
-			return work.startTask(worker, key, policy, leaf);
+		startTask,
+		async startTaskAt(address: string, key: string, policy: Policy = {}, timeout = 60_000) {
+			const end = Date.now() + timeout;
+			for (;;) {
+				const terminal = await backend.inspect(address);
+				if (terminal?.state !== "live") throw new PalError("IDENTITY", `Terminal ${address} is not live`);
+				const worker = store.write((db) =>
+					db
+						.prepare(
+							"SELECT agent_id AS id FROM bindings WHERE address=? AND json_extract(identity,'$.active')=1 AND json_extract(identity,'$.terminal')=?",
+						)
+						.get(address, token(terminal)),
+				);
+				if (worker) return startTask(String(worker.id), key, policy);
+				if (Date.now() >= end)
+					throw new PalError("IDENTITY", `Pi in ${address} did not register with Pi Agent Link; inspect it`);
+				await delay(500);
+			}
 		},
 		async cancel(taskId: string) {
 			return (await caller()).work.cancel(taskId);
@@ -151,8 +171,9 @@ export async function openPal({ profileDir, backend = hc, sessionManager }: PalO
 		async report(taskId: string, key: string, status: "completed" | "blocked", body: string) {
 			return (await caller()).work.report(taskId, key, status, body);
 		},
-		async reportFile(taskId: string, key: string, status: "completed" | "blocked", path: string) {
-			return (await caller()).work.reportFile(taskId, key, status, path);
+		async reportFile(taskId: string | undefined, key: string, status: "completed" | "blocked", path: string) {
+			const { work } = await caller();
+			return work.reportFile(taskId ?? work.latest(), key, status, path);
 		},
 		async inbox() {
 			return {

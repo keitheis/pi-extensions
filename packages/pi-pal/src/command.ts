@@ -1,15 +1,17 @@
 import { parseArgs } from "node:util";
-import { openPal, PalError, type PalOptions } from "./api.ts";
+import { openPal, PalError, type PalOptions, type Policy } from "./api.ts";
 
 const help = `Usage: pi-pal <command> [--json] (or /pal <command>)
   status | tree | inbox | inbox open <messageId> | ack <messageId>
-  task start --agent <id> --key <assignment> [--ack auto|manual] [--wake-parent] [--recovery detect|resume|continue]
+  task start --agent <id>|--terminal <address> --key <assignment> [--ack auto|manual] [--wake-parent] [--recovery detect|resume|continue]
   recover <agentId> [--apply]
   CLI only: daemon run [--apply]
   CLI only: run --session <uuid> -- <absolute-launcher> --model <provider/id> --thinking <level>
   Trust: private <profile>/pi-pal/launcher.json {"launcher":"/absolute/path","exclusive":true}
   task cancel <taskId> | task unblock <taskId>
-  report --task <id> --key <attempt> --status completed|blocked --file <path>
+  report [--task <id>] --key <attempt> --status completed|blocked --file <path>
+Without --task, report uses this session's active task, or else its latest one.
+--terminal waits up to 60s for a new Pi to register.
 Use the bound Pi session. Only /pal inbox open records a branch for auto-ack.`;
 class Usage extends Error {}
 function usage(): never {
@@ -62,24 +64,27 @@ function parse(args: string[]): (pal: Awaited<ReturnType<typeof openPal>>) => Pr
 	if (cmd === "task" && sub === "start") {
 		const {
 			agent,
+			terminal,
 			key,
 			ack,
 			recovery,
 			"wake-parent": wake,
-		} = options(args.slice(2), ["agent", "key", "ack", "recovery", "wake-parent"]);
+		} = options(args.slice(2), ["agent", "terminal", "key", "ack", "recovery", "wake-parent"]);
 		if (
-			typeof agent !== "string" ||
+			(agent === undefined) === (terminal === undefined) ||
 			(recovery !== undefined && recovery !== "detect" && recovery !== "resume" && recovery !== "continue") ||
 			typeof key !== "string" ||
 			(ack !== undefined && ack !== "manual" && ack !== "auto")
 		)
 			usage();
-		return (pal) => pal.startTask(agent, key, { ack, recovery, wakeParent: wake === true });
+		const policy: Policy = { ack, recovery, wakeParent: wake === true };
+		if (typeof terminal === "string") return (pal) => pal.startTaskAt(terminal, key, policy);
+		return (pal) => pal.startTask(String(agent), key, policy);
 	}
 	if (cmd === "report") {
 		const { task, key, status, file } = options(args.slice(1), ["task", "key", "status", "file"]);
 		if (
-			typeof task !== "string" ||
+			(task !== undefined && typeof task !== "string") ||
 			typeof key !== "string" ||
 			typeof file !== "string" ||
 			(status !== "completed" && status !== "blocked")

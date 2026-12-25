@@ -100,6 +100,18 @@ export function tasks(store: Store, actor: Binding, backend: Backend) {
 		});
 	}
 	return {
+		latest() {
+			const task = store.write((db) => {
+				requireCurrent(db, actor);
+				return db
+					.prepare(
+						"SELECT id FROM tasks WHERE worker_id=? ORDER BY state IN ('running','blocked','interrupted') DESC,rowid DESC LIMIT 1",
+					)
+					.get(id);
+			});
+			if (!task) throw new PalError("IDENTITY", "No task is assigned to this session yet");
+			return String(task.id);
+		},
 		async startTask(worker: string, key: string, policy: Policy = {}, ownerLeaf?: string | null) {
 			const { ack = "auto", recovery = "detect", wakeParent = false } = policy;
 			if (

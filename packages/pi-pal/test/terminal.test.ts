@@ -118,7 +118,6 @@ if (process.env.PI_PAL_E2E === "1")
 					"--no-notify",
 					...(parent ? ["--parent", parent] : ["--no-parent"]),
 					...flags,
-					...(managed ? [] : ["--label", `pi.session=${id}`]),
 					"--",
 					"/usr/bin/env",
 					`PI_CODING_AGENT_DIR=${dir}`,
@@ -171,13 +170,17 @@ if (process.env.PI_PAL_E2E === "1")
 			assert.equal((await finish(a)).exit_code, 0);
 		};
 		const start = async (a: string, worker: string, key: string, options = "") => {
-			send(a, `/pal task start --agent ${worker} --key ${key} --ack manual ${options}`);
+			const terminal = read("SELECT address FROM bindings WHERE agent_id=? ORDER BY generation DESC", worker)?.address;
+			send(a, `/pal task start --terminal ${terminal} --key ${key} --ack manual ${options}`);
 			const row = await until(a, key, () => read("SELECT id FROM tasks WHERE worker_id=? AND key=?", worker, key));
 			await see(a, String(row.id));
 			return String(row.id);
 		};
 		const report = async (a: string, task: string, retry = false) => {
-			send(a, `/pal report --task ${task} --key attempt --status completed --file report.txt${retry ? " --json" : ""}`);
+			send(
+				a,
+				`/pal report ${retry ? "" : `--task ${task} `}--key attempt --status completed --file report.txt${retry ? " --json" : ""}`,
+			);
 			const row = await until(a, "report", () =>
 				read("SELECT m.id FROM messages m JOIN reports r ON r.id=m.report_id WHERE r.task_id=?", task),
 			);

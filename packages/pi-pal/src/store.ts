@@ -67,6 +67,13 @@ CREATE TABLE IF NOT EXISTS claim_starts (
 ) STRICT;
 CREATE TABLE IF NOT EXISTS opened (
  message_id TEXT PRIMARY KEY REFERENCES receipts(message_id), leaf TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS heartbeats (
+ agent_id TEXT PRIMARY KEY REFERENCES agents(id), beat INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS alerts (
+ id INTEGER PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), text TEXT NOT NULL,
+ delivered INTEGER NOT NULL DEFAULT 0
 ) STRICT;`;
 
 export type Store = Awaited<ReturnType<typeof openStore>>;

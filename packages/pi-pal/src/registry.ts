@@ -73,6 +73,11 @@ function link(db: DatabaseSync, child: string, parent: string) {
 	db.prepare(
 		"UPDATE bindings SET parent_id=? WHERE agent_id=? AND generation=(SELECT generation FROM agents WHERE id=?)",
 	).run(parent, child, child);
+	db.prepare(
+		`UPDATE tasks SET generation=(SELECT generation FROM agents WHERE id=worker_id)
+ WHERE worker_id=? AND owner_id=? AND state IN ('running','blocked')
+ AND NOT EXISTS (SELECT 1 FROM managed m JOIN agents a ON a.session_id=m.session_id WHERE a.id=worker_id)`,
+	).run(child, parent);
 }
 
 export function registry(store: Awaited<ReturnType<typeof openStore>>, backend: Backend, runtime?: Runtime): Registry {

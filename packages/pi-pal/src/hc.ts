@@ -53,12 +53,18 @@ async function inspect(address: string): Promise<Terminal | undefined> {
 	};
 }
 
-export const hc: Backend = {
+export const hc = {
 	inspect,
-	async label(address, sessionId) {
+	async label(address: string, sessionId: string) {
 		await execute("hc", ["label", address, `pi.session=${sessionId}`], { timeout: 1500 });
 	},
-	async launchResume({ parent, profileDir, cwd, sessionId, intent }) {
+	async launchResume({
+		parent,
+		profileDir,
+		cwd,
+		sessionId,
+		intent,
+	}: Parameters<NonNullable<Backend["launchResume"]>>[0]) {
 		try {
 			const bin = fileURLToPath(new URL("../bin/pi-pal.mjs", import.meta.url));
 			const { stdout } = await execute(
@@ -103,4 +109,4 @@ export const hc: Backend = {
 		}
 		return terminals;
 	},
-};
+} satisfies Backend;
