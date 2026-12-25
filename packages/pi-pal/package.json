@@ -1,6 +1,6 @@
 {
 	"name": "@keitheis/pi-pal",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Pi Agent Link: coordinate tasks and keep reports across restarts for local Pi agents running in Herdr Core terminals.",
 	"type": "module",
 	"license": "MIT",

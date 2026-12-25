@@ -1,5 +1,11 @@
 # @keitheis/pi-pal
 
+## 1.0.1
+
+### Patch Changes
+
+- 819e47a: Expose the bundled `pi-pal` CLI on Pi’s PATH when the extension loads, without requiring a global installation.
+
 ## 1.0.0
 
 ### Major Changes
