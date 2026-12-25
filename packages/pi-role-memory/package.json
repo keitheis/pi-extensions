@@ -1,0 +1,56 @@
+{
+	"name": "@keitheis/pi-role-memory",
+	"version": "0.0.0",
+	"description": "Private, source-linked role memory for Pi.",
+	"type": "module",
+	"license": "MIT",
+	"author": "Keith Yang <yang@keitheis.org>",
+	"keywords": [
+		"pi-package",
+		"pi-extension",
+		"pi",
+		"sqlite"
+	],
+	"files": [
+		"bin",
+		"dist",
+		"src",
+		"CHANGELOG.md"
+	],
+	"pi": {
+		"extensions": [
+			"./src/index.ts"
+		]
+	},
+	"bin": {
+		"pi-role-memory": "bin/pi-role-memory"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"prepack": "npm run build",
+		"typecheck": "tsc --noEmit -p .",
+		"test": "node --test test/*.test.ts"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*",
+		"typebox": "^1.3.27",
+		"@keitheis/pi-pal": "^1.0.0"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/keitheis/pi-extensions.git",
+		"directory": "packages/pi-role-memory"
+	},
+	"homepage": "https://github.com/keitheis/pi-extensions/tree/main/packages/pi-role-memory#readme",
+	"bugs": {
+		"url": "https://github.com/keitheis/pi-extensions/issues"
+	},
+	"engines": {
+		"node": ">=26.13.1"
+	},
+	"peerDependenciesMeta": {
+		"@keitheis/pi-pal": {
+			"optional": true
+		}
+	}
+}
