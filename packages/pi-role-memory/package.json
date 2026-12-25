@@ -1,6 +1,6 @@
 {
 	"name": "@keitheis/pi-role-memory",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "Private, source-linked role memory for Pi.",
 	"type": "module",
 	"license": "MIT",
