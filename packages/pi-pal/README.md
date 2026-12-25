@@ -2,7 +2,7 @@
 
 Keep tasks and reports across interactive Pi restarts on one host. Herdr Core (HC) runs the terminals; PAL stores the relationships and inbox in SQLite. A turn ending does **not** finish a task. Only an explicit report declares completion or a block. PAL adds no model tools and needs no daemon for delivery.
 
-Requires Node.js >=26.13.1 with `node:sqlite`, Unix file permissions, a local disk, and the same OS user and Pi profile at both ends. Use `pi install npm:@keitheis/pi-pal` for the extension. This does not put the CLI on PATH: install it separately with npm or use `npm exec --package=@keitheis/pi-pal -- pi-pal --help`. Use matching versions.
+Requires Node.js >=26.13.1 with `node:sqlite`, Unix file permissions, a local disk, and the same OS user and Pi profile at both ends. Use `pi install npm:@keitheis/pi-pal` for the extension. Loading the extension puts its bundled `pi-pal` first on PATH for Pi and its child processes, including the bash tool. For a local checkout, run `npm run build -w @keitheis/pi-pal` first. Outside Pi, install the matching CLI separately with npm or use `npm exec --package=@keitheis/pi-pal -- pi-pal --help`.
 
 ## Run a task
 

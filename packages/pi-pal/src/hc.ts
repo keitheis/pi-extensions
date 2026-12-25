@@ -66,7 +66,7 @@ export const hc = {
 		intent,
 	}: Parameters<NonNullable<Backend["launchResume"]>>[0]) {
 		try {
-			const bin = fileURLToPath(new URL("../bin/pi-pal.mjs", import.meta.url));
+			const bin = fileURLToPath(new URL("../bin/pi-pal", import.meta.url));
 			const { stdout } = await execute(
 				"hc",
 				[

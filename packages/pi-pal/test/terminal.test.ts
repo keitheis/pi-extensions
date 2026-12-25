@@ -108,7 +108,7 @@ if (process.env.PI_PAL_E2E === "1")
 		const run = (id: string, parent?: string, flags: string[] = [], managed = false) => {
 			const model = ["--model", "localpal/counter", "--thinking", "off"];
 			const argv = managed
-				? [process.execPath, join(base, "bin/pi-pal.mjs"), "run", "--session", id, "--", launcher, ...model]
+				? [process.execPath, join(base, "bin/pi-pal"), "run", "--session", id, "--", launcher, ...model]
 				: [launcher, ...model, "--session-id", id];
 			const { address } = JSON.parse(
 				hc(

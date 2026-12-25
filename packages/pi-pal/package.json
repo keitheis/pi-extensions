@@ -44,7 +44,7 @@
 		"node": ">=26.13.1"
 	},
 	"bin": {
-		"pi-pal": "bin/pi-pal.mjs"
+		"pi-pal": "bin/pi-pal"
 	},
 	"exports": {
 		".": {

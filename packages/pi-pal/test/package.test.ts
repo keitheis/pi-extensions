@@ -33,9 +33,15 @@ test("installed tarball supports Pi, Node, TypeScript and the local bin without 
 				"--eval",
 				`
  import assert from 'node:assert/strict';
- import {discoverAndLoadExtensions} from '${import.meta.resolve("@earendil-works/pi-coding-agent")}';
+ import {dirname} from 'node:path';
+ import {createBashTool, discoverAndLoadExtensions} from '${import.meta.resolve("@earendil-works/pi-coding-agent")}';
+ process.env.PATH=dirname(process.execPath);
  const loaded=await discoverAndLoadExtensions([process.argv[1]],'.','.');
  assert.deepEqual(loaded.errors,[]);
+ if(${flags.length === 0}) {
+   const result=await createBashTool(process.cwd()).execute('help',{command:'pi-pal --help'});
+   assert.match(result.content[0].text,/Usage: pi-pal/);
+ }
  const warnings=[];
  for(const handler of loaded.extensions[0].handlers.get('session_start'))await handler({}, {ui:{notify:(msg)=>warnings.push(msg)}});
  if(${flags.length === 0})assert.deepEqual(warnings,[]);else assert.match(warnings.join(' '),/disabled.*SQLite/i);
