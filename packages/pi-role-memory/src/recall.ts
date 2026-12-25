@@ -1,10 +1,16 @@
-import type { Memory, Scope, Store } from "./store.ts";
+import { type Memory, type Scope, type Store, summary } from "./store.ts";
 
 export function context(prompt: string, explicit: Scope, cwd: string) {
 	const hints: Scope = { repo: cwd };
 	for (const [, key, value] of prompt.matchAll(/\b(project|phase|taskId|repo)[:=]\s*([\w./-]+)/g))
 		hints[key as keyof Scope] = value;
-	return { ...hints, ...explicit };
+	const scope: Scope = {};
+	for (const [key, value] of Object.entries({ ...hints, ...explicit })) {
+		try {
+			scope[key as keyof Scope] = summary(value, 180);
+		} catch {}
+	}
+	return scope;
 }
 export function recall(store: Store, scope: Scope, prompt: string) {
 	const words = prompt.toLowerCase().match(/[\p{L}\d-]{2,}/gu) ?? [];

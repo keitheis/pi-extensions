@@ -95,7 +95,9 @@ function database(profile: string, role: string) {
 		throw error;
 	}
 }
-const select = `SELECT v.id,m.kind,m.replacement,v.version,v.content,v.scope,v.status,v.verification,v.reason,
+const select = `SELECT v.id,m.kind,
+ CASE WHEN v.status='superseded' AND v.row=(SELECT max(h.row) FROM memory_versions h WHERE h.id=v.id AND h.replaced_at IS NULL)
+ THEN m.replacement END AS replacement,v.version,v.content,v.scope,v.status,v.verification,v.reason,
  v.valid_from validFrom,v.valid_until validUntil,v.recorded_at recordedAt,v.replaced_at replacedAt,
  (SELECT source FROM memory_sources WHERE row=v.row LIMIT 1) source,
  (SELECT json_group_array(ref) FROM memory_sources WHERE row=v.row) refs,
@@ -113,21 +115,25 @@ export class Store {
 	readonly db: DatabaseSync;
 	readonly role: string;
 	readonly clock: () => number;
+	private transactionTime?: number;
 	constructor(profile: string, role: string, clock = Date.now) {
 		this.role = role;
-		this.clock = clock;
+		this.clock = () => this.transactionTime ?? clock();
 		this.db = database(profile, role);
 	}
 	atomic<T>(fn: () => T): T {
 		if (this.db.isTransaction) return fn();
 		this.db.exec("BEGIN IMMEDIATE");
 		try {
+			this.transactionTime = this.clock();
 			const result = fn();
 			this.db.exec("COMMIT");
 			return result;
 		} catch (e) {
 			this.db.exec("ROLLBACK");
 			throw e;
+		} finally {
+			this.transactionTime = undefined;
 		}
 	}
 	read(id: string, options: { history?: boolean; validAt?: number; knownAt?: number } = {}) {
