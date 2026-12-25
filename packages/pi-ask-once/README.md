@@ -26,10 +26,10 @@ Press Enter with an empty input and no picks to check every recommended option. 
 
 - **Questions:** Tab visits each question heading, then returns to the input. Shift+Tab goes in reverse. In the picker, ←/→, `h`/`l`, or `a`/`d` cycle between headings. Press `i` to return to the input directly.
 - **Move:** ↑/↓, `k`/`j`, or `w`/`s` move through every heading and answer, wrapping at both ends. Enter on a heading moves to its checked or first option.
-- **Pick:** Space toggles a choice. Enter selects and advances, or clears an already selected option. For `[multi]`, Enter advances without changing your picks.
+- **Pick:** Space toggles a choice. Enter on a checked option keeps your picks and returns to the input. Press Enter again to submit. On an unchecked option, Enter selects and advances, or just advances for `[multi]`.
 - **Type:** Enter `1.2, 2.1` for numbered choices or `2: text`, `2 text`, or `2. text` for your own answer. Shift+Enter adds a line. Typed answers replace single picks and combine with `[multi]` picks.
 - **Delegate:** Submitting numbered answers or checked choices accepts recommendations for the remaining optional questions. You can also type `agree` or `you decide` without picking anything.
-- **Required questions:** If you submit a reply with a `[!]` question still unanswered, Pi jumps to the first one and checks any recommended choices for review. Press Enter to keep a checked recommendation and advance, or Space to toggle it. This does not submit the questionnaire.
+- **Required questions:** If you submit a reply with a `[!]` question still unanswered, Pi jumps to the first one and checks any recommended choices for review. Press Enter to keep a checked recommendation and return to the input, or Space to toggle it. This does not submit the questionnaire.
 - **Reply freely:** An unnumbered reply to multiple questions doesn’t imply agreement. To skip optional questions in a numbered reply, add a free reply on its own line without `agree`.
 - **Scroll or cancel:** Ctrl+PgUp/PgDn scrolls. Esc returns from the input to the choices. Press Esc there to cancel.
 

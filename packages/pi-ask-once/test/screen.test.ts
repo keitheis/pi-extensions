@@ -97,7 +97,7 @@ test("when every question has recommendations, Enter scrolls to the last pick an
 	const { press, render, result } = openQuestionnaire(undefined, false, true, true);
 	press("\r");
 	const lines = render(80, 16);
-	assert.ok(lines.some((line) => line.includes("Reply in Pi")));
+	assert.ok(lines.some((line) => line.includes("Enter again to submit")));
 	assert.ok(lines.some((line) => line.includes("✓ 2.2 notes/")));
 	press("\r");
 	assert.deepEqual(
@@ -153,6 +153,7 @@ test("Other appends to the native draft without duplicating it", async () => {
 	assert.ok(render().some((line) => line.includes("✓ 1.2 純文字")));
 	press("j", "\r");
 	assert.equal(ui.getEditorText(), "1.1\n2: ");
+	assert.ok(!render().some((line) => line.includes("Enter again to submit")));
 	ui.setEditorText("1.1\n2 notes/");
 	press("\t", "\t", "j", "j", "\r");
 	assert.equal(ui.getEditorText(), "1.1\n2 notes/");
@@ -204,21 +205,31 @@ test("Enter jumps to an unanswered required question and prechecks its recommend
 	assert.equal((await result)?.answers[1].value, "notes");
 });
 
-for (const [key, name] of [
-	["\r", "Enter"],
-	[" ", "Space"],
-]) {
-	test(`${name} unchecks a required answer without leaving the question`, async () => {
-		const { ui, press, render, result } = openQuestionnaire();
-		ui.setEditorText("agree");
-		press("\t", "\x1b[C", "\r", " ");
-		assert.ok(render().some((line) => line.includes(">✓ 2.1")));
-		press(key);
-		assert.ok(render().some((line) => line.includes(">  2.1")));
-		press("\t", "\r");
-		assert.ok(render().some((line) => line.includes("Required")));
-		press("\r", "\r");
-		assert.equal((await result)?.answers[1].value, "docs");
+test("Space unchecks a required answer without leaving the question", async () => {
+	const { ui, press, render, result } = openQuestionnaire();
+	ui.setEditorText("agree");
+	press("\t", "\x1b[C", "\r", " ");
+	assert.ok(render().some((line) => line.includes(">✓ 2.1")));
+	press(" ");
+	assert.ok(render().some((line) => line.includes(">  2.1")));
+	press("\t", "\r");
+	assert.ok(render().some((line) => line.includes("Required")));
+	press("\r", "\r");
+	assert.equal((await result)?.answers[1].value, "docs");
+});
+
+for (const multi of [false, true]) {
+	test(`Enter on a checked ${multi ? "multi" : "single"} option returns to the editor without advancing`, async () => {
+		const { press, render, result } = openQuestionnaire(undefined, multi, true);
+		press("\r", " ");
+		if (multi) press("j", " ");
+		press("\r");
+		assert.ok(render().some((line) => line.includes("Enter again to submit")));
+		press("\r");
+		assert.deepEqual(
+			(await result)?.answers.map(({ value }) => value),
+			multi ? ["md", "txt", "notes"] : ["md", "notes"],
+		);
 	});
 }
 
@@ -227,9 +238,9 @@ test("Space toggles individual multi picks and Enter advances without toggling",
 	assert.ok(render().some((line) => line.includes("[multi]")));
 	press("\t", "\r", " ", "j", " ", "k", " ");
 	assert.ok(!render().some((line) => line.includes("✓ 1.1")));
-	press(" ", "\r", "\r", "\r");
+	press("\r", "\r", "\r");
 	const values = (await result)?.answers.map(({ value }) => value);
-	assert.deepEqual(values, ["txt", "md", "docs"]);
+	assert.deepEqual(values, ["txt", "docs"]);
 });
 
 for (const exit of ["escape", "abort"]) {

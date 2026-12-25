@@ -6,6 +6,7 @@ import { type TestContext, test } from "node:test";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { openPal } from "../src/api.ts";
 import extension from "../src/index.ts";
+import { setTestEnv } from "./env.ts";
 import { pair } from "./pair.ts";
 
 async function setup(t: TestContext) {
@@ -19,7 +20,6 @@ console.log(JSON.stringify({address,created_ms:1,pid:5,parent:address==='t2'?'t1
 		{ mode: 0o700 },
 	);
 	const env = {
-		...process.env,
 		PATH: `${dir}:${process.env.PATH}`,
 		PI_CODING_AGENT_DIR: dir,
 		HC_TERMINAL_ID: "t1",
@@ -37,17 +37,13 @@ console.log(JSON.stringify({address,created_ms:1,pid:5,parent:address==='t2'?'t1
 				...args,
 				"--json",
 			],
-			{ env: { ...env, ...overrides }, encoding: "utf8" },
+			{ env: { ...process.env, ...env, ...overrides }, encoding: "utf8" },
 		);
 		assert.equal(result.status, code, result.stderr + result.stdout);
 		assert.equal(result.stderr, "");
 		return JSON.parse(result.stdout);
 	}
-	const prev = process.env;
-	process.env = env;
-	t.after(() => {
-		process.env = prev;
-	});
+	setTestEnv(t, env);
 	const api = await openPal({ profileDir: dir });
 	t.after(() => api.close());
 	return { ...p, cli, api, childEnv: child, dir };

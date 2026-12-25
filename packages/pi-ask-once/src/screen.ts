@@ -62,8 +62,8 @@ function mountQuestionnaire(
 ) {
 	const agreement = createAgreement(agreementPhrases);
 	const selected = new Map<string, Answer[]>();
-	const prechecked = new Set<string>();
 	let picking = false;
+	let confirmSubmit = false;
 	let current = 0;
 	const heading = -1;
 	let option = heading;
@@ -93,6 +93,11 @@ function mountQuestionnaire(
 		return question.options.length - (question.allowOther === false ? 1 : 0);
 	}
 
+	function returnToSubmit() {
+		picking = false;
+		confirmSubmit = true;
+	}
+
 	function advance() {
 		if (current + 1 < questions.length) focusAnswer(current + 1);
 		else picking = false;
@@ -109,6 +114,7 @@ function mountQuestionnaire(
 		const pageUp = matchesKey(data, Key.pageUp) || matchesKey(data, Key.ctrl("pageUp"));
 		const pageDown = matchesKey(data, Key.pageDown) || matchesKey(data, Key.ctrl("pageDown"));
 		error = "";
+		confirmSubmit = false;
 		if (matchesKey(data, Key.tab)) {
 			if (picking && current === questions.length - 1) picking = false;
 			else focusQuestion(picking ? current + 1 : 0);
@@ -136,14 +142,13 @@ function mountQuestionnaire(
 					const picks = recommendations(item);
 					if (!picks.length) continue;
 					selected.set(item.id, picks);
-					if (!item.multiSelect) prechecked.add(item.id);
 				}
 				const unanswered = questions.findIndex((item) => !selected.has(item.id));
 				if (unanswered !== -1) focusAnswer(unanswered);
 				else {
 					focusQuestion(questions.length - 1);
 					option = questions[current].options.findLastIndex((item) => item.recommended);
-					picking = false;
+					returnToSubmit();
 				}
 				tui.requestRender();
 				return { consume: true };
@@ -157,7 +162,6 @@ function mountQuestionnaire(
 					const picks = recommendations(missing);
 					if (picks.length) {
 						selected.set(missing.id, picks);
-						if (!missing.multiSelect) prechecked.add(missing.id);
 						error += " Enter: keep · Space: toggle";
 					}
 					focusAnswer(index);
@@ -181,19 +185,17 @@ function mountQuestionnaire(
 					ui.setEditorText(prepareOther(ui.getEditorText(), current + 1, option + 1));
 					picking = false;
 				}
-			} else if (question.multiSelect && !toggleOnly) {
-				advance();
 			} else {
 				const picks = selected.get(question.id) ?? [];
 				const checked = picks.findIndex((answer) => answer.index === option + 1);
-				const wasPrechecked = prechecked.delete(question.id);
 				if (checked !== -1) {
-					if (wasPrechecked && !toggleOnly) advance();
+					if (!toggleOnly) returnToSubmit();
 					else {
 						picks.splice(checked, 1);
 						if (!picks.length) selected.delete(question.id);
 					}
-				} else {
+				} else if (question.multiSelect && !toggleOnly) advance();
+				else {
 					const answer = optionAnswer(question, option);
 					selected.set(question.id, question.multiSelect ? [...picks, answer] : [answer]);
 					if (!toggleOnly) advance();
@@ -268,14 +270,16 @@ function mountQuestionnaire(
 		const title = picking ? `Question ${current + 1}/${questions.length}` : "Reply in Pi ↓";
 		const header = wrapped(theme.fg("accent", title)).slice(0, 1);
 		const activeQuestion = questions[current];
-		const keepPrechecked =
-			prechecked.has(activeQuestion.id) && selected.get(activeQuestion.id)?.[0]?.index === option + 1;
+		const checked = selected.get(activeQuestion.id)?.some((answer) => answer.index === option + 1);
 		const action =
 			option === heading
 				? "Enter: options"
-				: activeQuestion.multiSelect || keepPrechecked
-					? "Space: toggle · Enter: next"
-					: "Enter: pick/unpick · Space: toggle in place";
+				: checked
+					? "Enter: reply · Space: toggle"
+					: activeQuestion.multiSelect
+						? "Space: toggle · Enter: next"
+						: "Enter: pick · Space: toggle in place";
+		const submitHint = confirmSubmit ? "Enter again to submit" : "Enter: start/submit";
 		const replyHint =
 			questions.length === 1
 				? questions[0].allowOther === false
@@ -286,7 +290,7 @@ function mountQuestionnaire(
 				: "1.1 · 2: text · free reply";
 		const help = picking
 			? `${action} · ↑↓/kj/ws: move · Tab/←→/hl/ad: question · i: reply · Esc: cancel`
-			: `Tab: pick · Enter: start/submit · ${agreement.hint} · ${replyHint} · Shift+Enter: newline`;
+			: `${submitHint} · Tab: pick · ${agreement.hint} · ${replyHint} · Shift+Enter: newline`;
 		const footer = wrapped(theme.fg(error ? "warning" : "dim", error || help)).slice(
 			0,
 			Math.max(1, Math.floor(rows / 4)),

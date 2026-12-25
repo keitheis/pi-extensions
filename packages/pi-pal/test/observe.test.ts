@@ -14,17 +14,12 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import pal from "../src/index.ts";
 import { openStore } from "../src/store.ts";
+import { setTestEnv } from "./env.ts";
 
-function fixture(t: TestContext) {
+function fixture(t: TestContext, overrides: Record<string, string> = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "pal-"));
-	const previous = { ...process.env };
-	t.after(() => {
-		process.env = previous;
-		rmSync(dir, { recursive: true, force: true });
-	});
-	process.env.PI_CODING_AGENT_DIR = dir;
-	process.env.HC_TERMINAL_ID = "t1";
-	process.env.PATH = `${dir}:${process.env.PATH}`;
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	setTestEnv(t, { PI_CODING_AGENT_DIR: dir, HC_TERMINAL_ID: "t1", PATH: `${dir}:${process.env.PATH}`, ...overrides });
 	writeFileSync(
 		join(dir, "hc"),
 		`#!/bin/sh\necho '{"address":"t1","parent":null,"pid":5,"created_ms":1,"state":"live"}'\n`,
@@ -34,8 +29,7 @@ function fixture(t: TestContext) {
 }
 
 test("passive Pi session leaves provider requests, tools and context untouched and records a turn once", async (t) => {
-	const dir = fixture(t);
-	process.env.ANTHROPIC_API_KEY = "fake";
+	const dir = fixture(t, { ANTHROPIC_API_KEY: "fake" });
 	const runtime = await ModelRuntime.create({ refreshOnCreate: false });
 	const model = runtime.getModels("anthropic")[0];
 	const requests: string[] = [];

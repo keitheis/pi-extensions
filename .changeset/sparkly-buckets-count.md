@@ -1,5 +1,5 @@
 ---
-"@keitheis/pi-pal": minor
+"@keitheis/pi-pal": major
 ---
 
 Introduce Pi Agent Link (`/pal`, `pi-pal` CLI, and Node API) for local Pi agents running in Herdr Core terminals. Parents can assign tasks, and workers can report completion or blockers even while the parent is offline. Tasks and report inboxes persist across restarts in a private SQLite database per Pi profile.
