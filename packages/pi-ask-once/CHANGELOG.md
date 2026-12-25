@@ -1,5 +1,11 @@
 # @keitheis/pi-ask-once
 
+## 1.1.3
+
+### Patch Changes
+
+- a10a5c0: Press Enter on a checked option to keep your picks and return to the input. A hint shows that Enter submits your reply, including when every question has a recommendation.
+
 ## 1.1.2
 
 ### Patch Changes
