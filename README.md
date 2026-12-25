@@ -28,6 +28,7 @@ pi -e npm:@keitheis/pi-hc-note
 | [`pi-ask-once`](./packages/pi-ask-once)             | See all questions together. Pick options, paste numbered answers, or mix both in one reply.                                                                        | `pi install npm:@keitheis/pi-ask-once`       |
 | [`pi-hc-note`](./packages/pi-hc-note)               | Show `<hc>` notes from hc terminals as a readable block, with the report path, `See:` command and open decisions on their own lines.                               | `pi install npm:@keitheis/pi-hc-note`        |
 | [`pi-pal`](./packages/pi-pal)                       | Assign tasks to Pi workers in Herdr Core terminals and read their reports even after restarting Pi. Assigned work continues by itself after API errors and stalls. | `pi install npm:@keitheis/pi-pal`            |
+| [`pi-role-memory`](./packages/pi-role-memory)       | Keep source-linked experience separately for each Pi role and profile.                                                                                             | `pi install npm:@keitheis/pi-role-memory`    |
 | [`pi-show-timestamp`](./packages/pi-show-timestamp) | Show minute timestamps after prompts, agent turns, and tool runs in the transcript. Toggle with `/show-timestamp on\|off`.                                         | `pi install npm:@keitheis/pi-show-timestamp` |
 
 ![pi-show-timestamp: dim minute timestamps after a tool's Took line, an agent reply, and a prompt](./assets/pi-show-timestamp/preview.png)
