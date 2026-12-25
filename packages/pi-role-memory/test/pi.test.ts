@@ -126,7 +126,12 @@ test("Pi CLI: correction survives a model and session change, not an unbound ses
 	const db = new Store(root, "lead");
 	const [memory] = db.search("Worker");
 	assert.equal(memory.verification, "observed");
-	assert.match((await run("offline", ...role)).stdout, /check process/);
+	assert.match((await run("offline project=sk-0000000000000000 phase=review", ...role)).stdout, /check process/);
+	const injection = db.db
+		.prepare("SELECT detail FROM observations WHERE kind='injection' ORDER BY rowid DESC LIMIT 1")
+		.get();
+	assert.match(String(injection?.detail), /review/);
+	assert.doesNotMatch(String(injection?.detail), /sk-0000000000000000/);
 	assert.ok(calls.at(-1)?.includes(memory.refs[0]));
 	assert.match((await run("offline")).stdout, /no advice/);
 	const sessions = join(root, "sessions");

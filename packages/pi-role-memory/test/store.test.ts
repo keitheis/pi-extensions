@@ -76,6 +76,34 @@ test("withdrawal outlasts a temporary override without blocking edits to sibling
 	assert.equal(db.search("edited")[0].id, other.id);
 });
 
+test("supersession has one knowledge boundary and never leaks its target into the past", () => {
+	let now = 10;
+	const db = new Store(profile(), "lead", () => now++);
+	const { id } = db.save(branch, "agent");
+	const target = db.save({ ...branch, content: "replacement" }, "agent");
+	db.update(id, 1, { ...branch, status: "superseded", replacement: target.id }, "agent");
+	const original = db.read(id, { history: true }).find((m) => m.version === 1);
+	assert.ok(original?.replacedAt);
+	const boundary = original.replacedAt;
+	assert.equal(db.read(id, { validAt: boundary, knownAt: boundary })[0].replacement, target.id);
+	assert.equal(db.read(id, { validAt: boundary, knownAt: boundary - 1 })[0].replacement, null);
+	assert.equal(original.replacement, null);
+});
+
+test("a later replacement is not attributed to an earlier bounded supersession", () => {
+	let now = 5;
+	const db = new Store(profile(), "lead", () => now);
+	const { id } = db.save(branch, "agent");
+	const replace = (content: string) => db.save({ ...branch, content }, "agent").id;
+	now = 10;
+	db.update(id, 1, { ...branch, status: "superseded", replacement: replace("temporary"), validUntil: 20 }, "agent");
+	now = 25;
+	const final = replace("permanent");
+	db.update(id, 2, { ...branch, status: "superseded", replacement: final }, "agent");
+	assert.equal(db.read(id, { validAt: 15 })[0].replacement, null);
+	assert.equal(db.read(id)[0].replacement, final);
+});
+
 test("retroactive correction preserves earlier facts, prior knowledge and withdrawal", () => {
 	let day = 10;
 	const at = (d: number) => Date.UTC(2026, 11, d);
