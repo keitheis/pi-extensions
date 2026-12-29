@@ -8,7 +8,7 @@ import { gone, ownStart } from "./process.ts";
 import { requireCurrent, verifyFile } from "./registry.ts";
 import type { Store } from "./store.ts";
 
-const customType = "pi-pal:report";
+export const customType = "pi-pal:report";
 const lease = 60_000;
 function markers(file: string, sessionId: string, recipient: string) {
 	const lines = readFileSync(file, "utf8").trimEnd().split("\n");

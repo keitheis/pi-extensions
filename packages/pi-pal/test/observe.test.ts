@@ -98,7 +98,11 @@ test("passive Pi session leaves provider requests, tools and context untouched a
 test("duplicate events and idle never finish work; missing HC, in-memory sessions and database faults are nonfatal", async (t) => {
 	const dir = fixture(t);
 	const handlers = new Map<string, (event: object, ctx: object) => Promise<void>>();
-	pal({ registerCommand() {}, on: (name: string, fn: never) => handlers.set(name, fn) } as unknown as ExtensionAPI);
+	pal({
+		registerCommand() {},
+		registerMessageRenderer() {},
+		on: (name: string, fn: never) => handlers.set(name, fn),
+	} as unknown as ExtensionAPI);
 	const warnings: string[] = [];
 	const file = join(dir, "sessions", "one.jsonl");
 	let sessionFile: string | undefined;
@@ -160,6 +164,7 @@ test("a busy database during startup delays the inbox instead of losing it", asy
 	const delivered: object[] = [];
 	pal({
 		registerCommand() {},
+		registerMessageRenderer() {},
 		getThinkingLevel: () => "off",
 		on: (name: string, fn: never) => handlers.set(name, fn),
 		appendEntry: (_type: string, data: object) => delivered.push(data),

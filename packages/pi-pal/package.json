@@ -29,7 +29,8 @@
 		"prepack": "npm run build"
 	},
 	"peerDependencies": {
-		"@earendil-works/pi-coding-agent": "*"
+		"@earendil-works/pi-coding-agent": "*",
+		"@earendil-works/pi-tui": "*"
 	},
 	"repository": {
 		"type": "git",
@@ -53,6 +54,9 @@
 		}
 	},
 	"peerDependenciesMeta": {
+		"@earendil-works/pi-tui": {
+			"optional": true
+		},
 		"@earendil-works/pi-coding-agent": {
 			"optional": true
 		}

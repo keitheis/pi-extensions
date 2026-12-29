@@ -76,10 +76,11 @@ test("CLI, API and /pal share assignments, reports, opens and receipts", async (
 	let run: ((args: string, ctx: ExtensionCommandContext) => Promise<void>) | undefined;
 	extension({
 		on: () => () => {},
+		registerMessageRenderer() {},
 		registerCommand(name, command) {
 			if (name === "pal") run = command.handler;
 		},
-	} satisfies Pick<ExtensionAPI, "on" | "registerCommand"> as unknown as ExtensionAPI);
+	} satisfies Pick<ExtensionAPI, "on" | "registerCommand" | "registerMessageRenderer"> as unknown as ExtensionAPI);
 	assert.ok(run);
 	await run(`inbox open ${second.messageId}`, ctx as ExtensionCommandContext);
 	assert.match(state.notifications.at(-1) ?? "", /touch/);
