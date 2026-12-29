@@ -1,5 +1,11 @@
 # @keitheis/pi-pal
 
+## 1.1.0
+
+### Minor Changes
+
+- 17657ab: Show worker report excerpts as one-line previews in Pi. Click a preview to expand or collapse it.
+
 ## 1.0.1
 
 ### Patch Changes
