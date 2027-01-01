@@ -1,0 +1,36 @@
+{
+	"name": "@keitheis/pi-agent-sprite-forge",
+	"version": "1.2.2",
+	"description": "Agent Sprite Forge skills for creating 2D sprites, maps and animations in Pi.",
+	"type": "module",
+	"license": "MIT",
+	"author": "Keith Yang <yang@keitheis.org>",
+	"keywords": [
+		"pi-package",
+		"pi-skill",
+		"pixel-art",
+		"sprites"
+	],
+	"files": [
+		"upstream",
+		"CHANGELOG.md"
+	],
+	"pi": {
+		"skills": [
+			"./upstream/skills"
+		]
+	},
+	"scripts": {
+		"prepack": "node scripts/prepare-upstream.mjs",
+		"postpack": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('upstream', { recursive: true, force: true })\""
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/keitheis/pi-extensions.git",
+		"directory": "packages/pi-agent-sprite-forge"
+	},
+	"homepage": "https://github.com/keitheis/pi-extensions/tree/main/packages/pi-agent-sprite-forge#readme",
+	"bugs": {
+		"url": "https://github.com/keitheis/pi-extensions/issues"
+	}
+}
