@@ -1,5 +1,11 @@
 # @keitheis/pi-pal
 
+## 1.1.1
+
+### Patch Changes
+
+- cd07a9a: Move transient database-busy warnings to debug output (`NODE_DEBUG=pi-pal`). Inbox retries continue as before.
+
 ## 1.1.0
 
 ### Minor Changes
