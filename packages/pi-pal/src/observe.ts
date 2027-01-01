@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { debuglog } from "node:util";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { Binding, Registry } from "./backend.ts";
 import { PalError } from "./error.ts";
@@ -8,6 +9,8 @@ import { continueTask, recoveryMode } from "./recovery.ts";
 import { registry } from "./registry.ts";
 import { loadSqlite, openStore, type Store } from "./store.ts";
 import { watch } from "./watch.ts";
+
+const debug = debuglog("pi-pal");
 
 export function observe(pi: ExtensionAPI) {
 	let store: Store | undefined;
@@ -27,7 +30,7 @@ export function observe(pi: ExtensionAPI) {
 			await action();
 		} catch (error) {
 			if (binding && error instanceof PalError && error.code === "BUSY") {
-				ctx.ui.notify("Pi Agent Link busy: missed update; inbox check will retry", "warning");
+				debug("Pi Agent Link busy: missed update; inbox check will retry");
 				return;
 			}
 			disabled = true;

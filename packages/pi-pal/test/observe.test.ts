@@ -170,27 +170,26 @@ test("a busy database during startup delays the inbox instead of losing it", asy
 		appendEntry: (_type: string, data: object) => delivered.push(data),
 	} as unknown as ExtensionAPI);
 	let locked = false;
+	const notifications: string[] = [];
 	const ctx = {
 		isIdle: () => true,
 		sessionManager: {
 			getSessionId() {
 				if (!locked && db.prepare("SELECT 1 FROM agents").get()) {
-					db.exec("BEGIN IMMEDIATE");
 					locked = true;
+					db.exec("BEGIN IMMEDIATE");
 				}
 				return "one";
 			},
 			getSessionFile: () => file,
 			getBranch: () => [],
 		},
-		ui: {
-			notify() {
-				if (db.isTransaction) db.exec("ROLLBACK");
-			},
-		},
+		ui: { notify: (msg: string) => notifications.push(msg) },
 	};
 	await handlers.get("session_start")?.({}, ctx);
-	assert.ok(locked && !db.isTransaction);
+	assert.ok(db.isTransaction);
+	db.exec("ROLLBACK");
+	assert.deepEqual(notifications, []);
 	db.exec(`INSERT INTO tasks(id,owner_id,worker_id,generation,key,state) SELECT 'task',id,id,generation,'key','completed' FROM agents;
  INSERT INTO reports(id,task_id,worker_id,key,status,body) SELECT 'report','task',id,'key','completed','done' FROM agents;
  INSERT INTO messages(id,report_id,recipient_id) SELECT 'mail','report',id FROM agents`);
